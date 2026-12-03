@@ -348,7 +348,14 @@ async function setUser(u){
   S = u.demo ? makeLocal(L, persist, true) : makeCloud(sb, u, () => refresh().catch(()=>{}));
   if(u.demo) seedDemo();
   show("shell"); $("#view").innerHTML = `<div class="loading"><div class="spin" role="status" aria-label="불러오는 중"></div></div>`;
-  if(!await act(refresh)) return;
+  try{ await Promise.race([refresh(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000))]); }
+  catch(e){
+    console.warn(e);
+    $("#view").innerHTML = `<div class="loading"><div style="text-align:center;padding:24px"><p>불러오지 못했어요.</p><p class="muted" style="font-size:12px;word-break:break-all"></p><button class="ghost">다시 시도</button></div></div>`;
+    $("#view .muted").textContent = [e?.code, e?.message].filter(Boolean).join(" · ");
+    $("#view .ghost").onclick = () => setUser(u);
+    return;
+  }
   if(!db.me.nickname){ show("nick"); $("#nickIn").focus(); }
 }
 async function refresh(){

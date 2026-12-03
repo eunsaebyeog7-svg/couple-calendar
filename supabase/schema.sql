@@ -2,6 +2,9 @@
 -- 원칙: 모든 테이블은 RLS 로 막고, 커플 데이터는 같은 커플만, 커뮤니티는 로그인한 사람만 봄.
 -- auth.users 를 지우면(회원 탈퇴) on delete cascade 로 그 사람 데이터가 함께 지워짐.
 
+-- 새 Supabase 프로젝트는 표 권한을 자동으로 주지 않음 → 로그인한 사용자에게 직접 부여 (실제 허용 범위는 아래 RLS 정책이 정함)
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+
 ------------------------------------------------------------------ 프로필 (커뮤니티 닉네임)
 create table public.profiles (
   id uuid primary key default auth.uid() references auth.users on delete cascade,
