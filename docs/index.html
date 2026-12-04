@@ -105,6 +105,10 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .more{font-style:normal;font-size:10px;color:var(--muted);line-height:12px}
 .day .pth{position:absolute;top:3px;right:3px;width:14px;height:14px;object-fit:cover;border-radius:4px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.colors summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}
+.crow{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px;border-top:1px solid var(--line)}
+.crow span{flex:1;min-width:0;overflow-wrap:anywhere}
+.crow input[type=color]{width:44px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;flex:none}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend .fb{width:12px;height:12px;border:1.5px dashed var(--free);border-radius:4px}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -316,7 +320,11 @@ function tints(){
     used.add(i); TINT[t] = PAL[i];
   }
 }
-const tint = t => TINT[t.trim()] || PAL[hsh(t.trim())];
+const okc = c => /^#[0-9a-f]{6}$/i.test(c || "");
+const tint = t => { t = t.trim(); return okc(db.colors?.[t]) ? db.colors[t] : TINT[t] || PAL[hsh(t)]; };
+// 밝은 색을 고르면 글자를 검게
+const ink = c => { const n = parseInt(c.slice(1), 16); return ((n>>16)*299 + (n>>8&255)*587 + (n&255)*114) / 1000 > 150 ? "#1b1b1b" : "#fff"; };
+let KINDS = [], colorsOpen = false;
 const eventsOn = (k, all) => db.events.filter(e => on(e,k) && (all || visible(e))).sort(byTime);
 // 다음 60일 안에서 둘 다 일정 없는 첫 주말
 function freeWeekend(){
@@ -485,7 +493,7 @@ function cal(){
   for(let i=0;i<first;i++) cells += `<span class="day out"></span>`;
   for(let d=1; d<=daysIn; d++){
     const k = key(y,m,d), es = eventsOn(k);
-    const bars = [...annivOn(k).map(a => `<i class="bar an">${esc(a.name)}</i>`), ...es.map(e => `<i class="bar ${e.who}" style="background:${tint(e.title)}">${esc(e.title)}</i>`)];
+    const bars = [...annivOn(k).map(a => `<i class="bar an">${esc(a.name)}</i>`), ...es.map(e => `<i class="bar ${e.who}" style="background:${tint(e.title)};color:${ink(tint(e.title))}">${esc(e.title)}</i>`)];
     const free = !eventsOn(k,true).length;
     cells += `<button class="day${k===sel?" sel":""}${k===TODAY?" today":""}${free?" free":""}" data-d="${k}" aria-label="${m+1}월 ${d}일 일정 ${es.length}개">
       <span>${d}</span>${db.photos[k] ? `<img class="pth" src="${db.photos[k]}" alt="">` : ""}<span class="bars">${bars.slice(0,3).join("")}${bars.length>3 ? `<i class="more">+${bars.length-3}</i>` : ""}</span></button>`;
@@ -498,6 +506,7 @@ function cal(){
       `<button class="chip" data-f="${v}" aria-pressed="${filter===v}">${v!=="all"?`<i class="dot" style="background:var(--${v})"></i>`:""}${esc(l)}</button>`).join("")}</div>
     <div class="grid">${"일월화수목금토".split("").map(w => `<span class="wd">${w}</span>`).join("")}${cells}</div>
     <div class="legend"><span>막대 왼쪽 줄:</span><span><i class="dot" style="background:var(--me)"></i>${esc(NAME.me)}</span><span><i class="dot" style="background:var(--you)"></i>${esc(NAME.you)}</span><span><i class="dot" style="background:var(--both)"></i>함께</span><span><i class="dot" style="background:var(--anniv)"></i>기념일</span><span><i class="fb"></i>둘 다 비는 날</span></div>
+    ${(KINDS = Object.keys(TINT)).length ? `<details class="colors" ${colorsOpen?"open":""}><summary>일정 종류별 색 바꾸기</summary>${KINDS.map((t,i) => `<div class="crow"><input type="color" data-ci="${i}" value="${tint(t)}" aria-label="${esc(t)} 색"><span>${esc(t)}</span>${okc(db.colors?.[t]) ? `<button class="small" data-cr="${i}">자동 색</button>` : ""}</div>`).join("")}</details>` : ""}
     <div class="list"><h2>${kdate(sel)}${sel===TODAY?" · 오늘":""}<button class="small" id="addEv">+ 일정</button></h2>
       ${form ? evForm() : ""}
       ${an.map(a => `<div class="ev anniv"><span class="dd">${dlabel(a.dday)}</span><span>${esc(a.name)}</span><span class="who anniv">기념일</span><span></span></div>`).join("")}
@@ -697,6 +706,7 @@ document.addEventListener("click", async e => {
   else if(d.tab) goTab(d.tab);
   // 캘린더
   else if(d.d){ sel=d.d; form=null; cal(); }
+  else if(d.cr){ await act(async () => { await S.setColor(KINDS[+d.cr], null); await refresh(); }); }
   else if(d.mv){ ym[1]+=+d.mv; if(ym[1]<0){ym[0]--;ym[1]=11} if(ym[1]>11){ym[0]++;ym[1]=0} cal(); }
   else if(d.f){ filter=d.f; cal(); }
   else if(b.id==="addEv"){ form = form ? null : {d:sel, t:"09:00", title:"", end_d:"", rep:"none", shared:false, allDay:false}; cal(); form && $("#evTitle").focus(); }
@@ -809,8 +819,11 @@ document.addEventListener("input", e => {
   if(e.target.id==="pText") wr.text = e.target.value;
   if(e.target.id==="q"){ clearTimeout(qTimer); qTimer = setTimeout(() => { feedOpts.q = e.target.value.trim(); act(() => loadFeed()).then(() => { const q=$("#q"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }, 400); }
 });
+// 색 바꾸기 목록이 다시 그려져도 열린 채로 (toggle 은 거품이 안 올라와서 capture 로 받음)
+document.addEventListener("toggle", e => { if(e.target.classList?.contains("colors")) colorsOpen = e.target.open; }, true);
 document.addEventListener("change", async e => {
   const t = e.target;
+  if(t.dataset.ci){ const c = t.value.toLowerCase(); return act(async () => { await S.setColor(KINDS[+t.dataset.ci], c); await refresh(); }); }
   if(t.dataset.grp){ up.groups[+t.dataset.grp].idx.forEach(i => t.checked ? up.off.delete(i) : up.off.add(i)); return upload(); }
   const tp = t.closest("[data-tp]")?.dataset.tp;
   if(/^[te]\d+$/.test(tp||"")){ up.times[up.groups[+tp.slice(1)].title][tp[0]] = tget(t.parentNode); return; }

@@ -5,7 +5,7 @@
 "use strict";
 const LKEY = "cc.v1";
 const LDEF = {
-  events: [], annivs: [], photos: {}, start: "", nickname: "",
+  events: [], annivs: [], photos: {}, start: "", nickname: "", colors: {},
   settings: { wToday: true, wAnniv: true, wPhoto: true, theme: "system", zoom: 1, nAnniv: false, nDaily: false },
   posts: null, blocked: [], reported: [], rules: false,
   shifts: {}, // 근무 이름 → {t: 시작, e: 끝} 시간 (사진으로 추가할 때 자동 입력). ponytail: 이 기기에만 저장, 기기 간 공유가 필요하면 DB 로
@@ -27,7 +27,7 @@ function makeLocal(L, persist, demo) {
     async load() {
       return {
         events: L.events.map((e) => ({ rep: "none", end_d: null, ...e, mine: e.who !== "you" })),
-        annivs: L.annivs, photos: L.photos, start: L.start,
+        annivs: L.annivs, photos: L.photos, start: L.start, colors: L.colors,
         couple: { code: "DEMO-01", linked: demo, partner: demo ? "서연" : "" },
         me: { id: "me", nickname: nick() },
       };
@@ -43,6 +43,7 @@ function makeLocal(L, persist, demo) {
     async addAnniv(a) { L.annivs.push({ ...a, id: newId() }); persist(); },
     async delAnniv(id) { L.annivs = L.annivs.filter((v) => v.id !== id); persist(); },
     async setStart(d) { L.start = d; persist(); },
+    async setColor(t, c) { if (c) L.colors[t] = c; else delete L.colors[t]; persist(); },
     async setPhoto(d, dataUrl) { L.photos[d] = dataUrl; if (!persist()) { delete L.photos[d]; throw new Error("full"); } },
     async delPhoto(d) { delete L.photos[d]; persist(); },
     async setNickname(n) { L.nickname = n; persist(); },
@@ -122,7 +123,7 @@ function makeCloud(sb, user, onRemoteChange) {
           id: e.id, d: e.d, end_d: e.end_d, t: e.t ? e.t.slice(0, 5) : "", end_t: e.end_t ? e.end_t.slice(0, 5) : "", title: e.title, rep: e.rep, imported: e.imported,
           who: e.shared ? "both" : e.owner === user.id ? "me" : "you", mine: e.owner === user.id || e.shared,
         })),
-        annivs, start: couple.start || "",
+        annivs, start: couple.start || "", colors: couple.colors || {},
         photos: Object.fromEntries(photos.filter((p) => urls[p.path]).map((p) => [p.d, urls[p.path]])),
         couple: { code: couple.code, linked: !!partnerId, partner: partnerId ? nick(partnerId) || "상대방" : "" },
         me: { id: user.id, nickname: nick(user.id) || "" },
@@ -137,6 +138,7 @@ function makeCloud(sb, user, onRemoteChange) {
     async addAnniv(a) { ok(await sb.from("annivs").insert({ couple_id: cid, name: a.name, d: a.d, yearly: a.yearly })); },
     async delAnniv(id) { ok(await sb.from("annivs").delete().eq("id", id)); },
     async setStart(d) { ok(await sb.from("couples").update({ start: d || null }).eq("id", cid)); },
+    async setColor(t, c) { ok(await sb.rpc("set_color", { p_title: t, p_color: c })); },
     async setPhoto(d, dataUrl) {
       const old = ok(await sb.from("photos").select("path").eq("d", d).maybeSingle());
       const path = await upload("photos", dataUrl);
