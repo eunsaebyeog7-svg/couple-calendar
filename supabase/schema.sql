@@ -45,6 +45,7 @@ create table public.events (
   t time,                                         -- null = 하루 종일
   title text not null check (char_length(title) between 1 and 60),
   rep text not null default 'none' check (rep in ('none','weekly','monthly','yearly')),
+  imported boolean not null default false,        -- 사진으로 읽어 넣은 일정 (같은 기간을 다시 올리면 바뀜)
   created_at timestamptz not null default now(),
   check (end_d is null or end_d >= d)
 );
@@ -281,11 +282,21 @@ language sql security definer set search_path = '' as $$
   on conflict (user_id) do update set refresh_token = excluded.refresh_token, updated_at = now();
 $$;
 
+-- 사진으로 읽은 일정 넣기: 그 기간의 내 예전 사진 일정을 지우고 새로 넣음. 한 번에 처리돼서 중간에 실패해도 예전 일정이 남음.
+-- security invoker → 위 RLS 정책이 그대로 적용. 직접 입력·수정한 일정(imported=false)과 함께 일정은 건드리지 않음.
+create function public.import_events(p_from date, p_to date, p_rows jsonb) returns void
+language sql security invoker set search_path = '' as $$
+  delete from public.events where owner = auth.uid() and imported and not shared and d between p_from and p_to;
+  insert into public.events (couple_id, d, end_d, t, title, imported)
+  select public.my_couple(), (r->>'d')::date, nullif(r->>'end_d', '')::date, nullif(r->>'t', '')::time, r->>'title', true
+  from jsonb_array_elements(p_rows) r;
+$$;
+
 ------------------------------------------------------------------ 함수 권한
 revoke execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple() from public, anon;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb) from public, anon;
 grant execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple() to authenticated;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb) to authenticated;
 
 ------------------------------------------------------------------ 사진 저장소 (Storage)
 insert into storage.buckets (id, name, public) values ('photos', 'photos', false), ('community', 'community', false);
