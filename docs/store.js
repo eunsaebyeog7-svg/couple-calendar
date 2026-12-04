@@ -8,7 +8,7 @@ const LDEF = {
   events: [], annivs: [], photos: {}, start: "", nickname: "",
   settings: { wToday: true, wAnniv: true, wPhoto: true, theme: "system", zoom: 1, nAnniv: false, nDaily: false },
   posts: null, blocked: [], reported: [], rules: false,
-  shifts: {}, // 근무 이름 → 시작 시간 (사진으로 추가할 때 자동 입력). ponytail: 이 기기에만 저장, 기기 간 공유가 필요하면 DB 로
+  shifts: {}, // 근무 이름 → {t: 시작, e: 끝} 시간 (사진으로 추가할 때 자동 입력). ponytail: 이 기기에만 저장, 기기 간 공유가 필요하면 DB 로
 };
 function readLocal() {
   try { const s = JSON.parse(localStorage.getItem(LKEY) || "{}"); return { ...structuredClone(LDEF), ...s, settings: { ...LDEF.settings, ...s.settings } }; }
@@ -37,7 +37,7 @@ function makeLocal(L, persist, demo) {
     async delEvent(id) { L.events = L.events.filter((v) => v.id !== id); persist(); },
     async importEvents(rows, from, to) {
       L.events = L.events.filter((e) => !(e.imported && e.who === "me" && e.d >= from && e.d <= to));
-      for (const r of rows) L.events.push({ id: newId(), d: r.d, end_d: r.end_d || null, t: r.t || "", title: r.title, rep: "none", who: "me", imported: true });
+      for (const r of rows) L.events.push({ id: newId(), d: r.d, end_d: r.end_d || null, t: r.t || "", end_t: r.end_t || "", title: r.title, rep: "none", who: "me", imported: true });
       persist();
     },
     async addAnniv(a) { L.annivs.push({ ...a, id: newId() }); persist(); },
@@ -119,7 +119,7 @@ function makeCloud(sb, user, onRemoteChange) {
       const urls = await signed("photos", photos.map((p) => p.path));
       return {
         events: events.map((e) => ({
-          id: e.id, d: e.d, end_d: e.end_d, t: e.t ? e.t.slice(0, 5) : "", title: e.title, rep: e.rep, imported: e.imported,
+          id: e.id, d: e.d, end_d: e.end_d, t: e.t ? e.t.slice(0, 5) : "", end_t: e.end_t ? e.end_t.slice(0, 5) : "", title: e.title, rep: e.rep, imported: e.imported,
           who: e.shared ? "both" : e.owner === user.id ? "me" : "you", mine: e.owner === user.id || e.shared,
         })),
         annivs, start: couple.start || "",
@@ -128,11 +128,11 @@ function makeCloud(sb, user, onRemoteChange) {
         me: { id: user.id, nickname: nick(user.id) || "" },
       };
     },
-    async addEvent(e) { ok(await sb.from("events").insert({ couple_id: cid, d: e.d, end_d: e.end_d, t: e.t || null, title: e.title, rep: e.rep, shared: e.shared })); },
-    async updateEvent(id, e) { ok(await sb.from("events").update({ d: e.d, end_d: e.end_d, t: e.t || null, title: e.title, rep: e.rep, shared: e.shared, imported: false }).eq("id", id)); }, // 직접 고친 일정은 다음 사진에 안 바뀜
+    async addEvent(e) { ok(await sb.from("events").insert({ couple_id: cid, d: e.d, end_d: e.end_d, t: e.t || null, end_t: e.end_t || null, title: e.title, rep: e.rep, shared: e.shared })); },
+    async updateEvent(id, e) { ok(await sb.from("events").update({ d: e.d, end_d: e.end_d, t: e.t || null, end_t: e.end_t || null, title: e.title, rep: e.rep, shared: e.shared, imported: false }).eq("id", id)); }, // 직접 고친 일정은 다음 사진에 안 바뀜
     async delEvent(id) { ok(await sb.from("events").delete().eq("id", id)); },
     async importEvents(rows, from, to) {
-      ok(await sb.rpc("import_events", { p_from: from, p_to: to, p_rows: rows.map((r) => ({ d: r.d, end_d: r.end_d || "", t: r.t || "", title: r.title })) }));
+      ok(await sb.rpc("import_events", { p_from: from, p_to: to, p_rows: rows.map((r) => ({ d: r.d, end_d: r.end_d || "", t: r.t || "", end_t: r.end_t || "", title: r.title })) }));
     },
     async addAnniv(a) { ok(await sb.from("annivs").insert({ couple_id: cid, name: a.name, d: a.d, yearly: a.yearly })); },
     async delAnniv(id) { ok(await sb.from("annivs").delete().eq("id", id)); },

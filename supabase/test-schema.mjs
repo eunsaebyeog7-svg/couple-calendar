@@ -69,9 +69,9 @@ await as(U.a, "insert into annivs(couple_id,name,d) values (my_couple(),'처음 
 const imp = (u, from, to, rows) => as(u, "select import_events($1,$2,$3)", [from, to, JSON.stringify(rows)]);
 await imp(U.a, "2026-12-01", "2026-12-31", [{d:"2026-12-01",end_d:"",t:"",title:"모닝"},{d:"2026-12-02",end_d:"",t:"07:00",title:"스윙"}]);
 await as(U.a, "insert into events(couple_id,d,title) values (my_couple(),'2026-12-03','A 직접')");
-await imp(U.a, "2026-12-01", "2026-12-31", [{d:"2026-12-05",end_d:"",t:"07:00",title:"모닝"}]);
-assert.deepEqual((await as(U.a, "select title, to_char(d,'MM-DD') d, t::text t from events where d >= '2026-12-01' order by d")),
-  [{title:"A 직접",d:"12-03",t:null},{title:"모닝",d:"12-05",t:"07:00:00"}], "다시 올리면 사진 일정만 교체");
+await imp(U.a, "2026-12-01", "2026-12-31", [{d:"2026-12-05",end_d:"",t:"07:00",end_t:"15:00",title:"모닝"}]);
+assert.deepEqual((await as(U.a, "select title, to_char(d,'MM-DD') d, t::text t, end_t::text end_t from events where d >= '2026-12-01' order by d")),
+  [{title:"A 직접",d:"12-03",t:null,end_t:null},{title:"모닝",d:"12-05",t:"07:00:00",end_t:"15:00:00"}], "다시 올리면 사진 일정만 교체");
 await imp(U.b, "2026-12-01", "2026-12-31", []);
 assert.equal((await as(U.a, "select count(*)::int n from events where d >= '2026-12-01'"))[0].n, 2, "상대 사진 일정은 못 지움");
 await as(U.a, "delete from events where d >= '2026-12-01'");

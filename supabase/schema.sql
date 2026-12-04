@@ -43,6 +43,7 @@ create table public.events (
   d date not null,
   end_d date,                                     -- 여러 날 일정의 마지막 날
   t time,                                         -- null = 하루 종일
+  end_t time,                                     -- 끝나는 시간 (시작보다 이르면 다음 날 끝남, 예: 야간 근무)
   title text not null check (char_length(title) between 1 and 60),
   rep text not null default 'none' check (rep in ('none','weekly','monthly','yearly')),
   imported boolean not null default false,        -- 사진으로 읽어 넣은 일정 (같은 기간을 다시 올리면 바뀜)
@@ -287,8 +288,8 @@ $$;
 create function public.import_events(p_from date, p_to date, p_rows jsonb) returns void
 language sql security invoker set search_path = '' as $$
   delete from public.events where owner = auth.uid() and imported and not shared and d between p_from and p_to;
-  insert into public.events (couple_id, d, end_d, t, title, imported)
-  select public.my_couple(), (r->>'d')::date, nullif(r->>'end_d', '')::date, nullif(r->>'t', '')::time, r->>'title', true
+  insert into public.events (couple_id, d, end_d, t, end_t, title, imported)
+  select public.my_couple(), (r->>'d')::date, nullif(r->>'end_d', '')::date, nullif(r->>'t', '')::time, nullif(r->>'end_t', '')::time, r->>'title', true
   from jsonb_array_elements(p_rows) r;
 $$;
 
