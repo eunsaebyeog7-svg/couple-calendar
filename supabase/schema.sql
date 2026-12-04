@@ -74,6 +74,14 @@ create table public.notes (                       -- 오늘의 한줄: 날짜마
   body text not null check (char_length(body) between 1 and 100),
   primary key (couple_id, d, owner)
 );
+create table public.messages (                    -- 둘만의 채팅 (고치기·지우기 없음)
+  id bigint generated always as identity primary key,
+  couple_id uuid not null references public.couples on delete cascade,
+  sender uuid not null default auth.uid() references auth.users on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create index on public.messages (couple_id, id desc);
 
 alter table public.profiles       enable row level security;
 alter table public.couples        enable row level security;
@@ -82,6 +90,7 @@ alter table public.events         enable row level security;
 alter table public.annivs         enable row level security;
 alter table public.photos         enable row level security;
 alter table public.notes          enable row level security;
+alter table public.messages       enable row level security;
 
 create policy "read profiles" on public.profiles for select to authenticated using (true);
 create policy "own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
@@ -117,6 +126,11 @@ create policy "delete photos" on public.photos for delete to authenticated using
 create policy "read notes" on public.notes for select to authenticated using (couple_id = public.my_couple());
 create policy "own notes" on public.notes for all to authenticated
   using (couple_id = public.my_couple() and owner = auth.uid()) with check (couple_id = public.my_couple() and owner = auth.uid());
+
+create policy "read messages" on public.messages for select to authenticated using (couple_id = public.my_couple());
+create policy "send messages" on public.messages for insert to authenticated
+  with check (couple_id = public.my_couple() and sender = auth.uid());
+revoke update, delete on public.messages from authenticated;      -- 읽기·보내기만
 
 -- 새 커플 공간 (코드가 겹치면 다시 뽑기)
 create function public.new_couple() returns public.couples
@@ -157,6 +171,8 @@ begin
   if (select count(*) from public.couple_members where couple_id = target.id) >= 2 then raise exception 'couple_full'; end if;
   -- 이미 연결된 사람이 다른 코드를 넣으면 상대 데이터까지 옮겨지므로 막음 (먼저 연결 끊기)
   if (select count(*) from public.couple_members where couple_id = old) >= 2 then raise exception 'already_linked'; end if;
+  -- 새로 연결되는 사람이 예전 상대와의 채팅을 못 보게, 연결할 때 채팅은 비우고 시작
+  delete from public.messages where couple_id = target.id;
   if old is not null then
     update public.events set couple_id = target.id where couple_id = old;
     update public.annivs set couple_id = target.id where couple_id = old;
@@ -346,4 +362,4 @@ create policy "community delete" on storage.objects for delete to authenticated
   using (bucket_id = 'community' and (storage.foldername(name))[1] = auth.uid()::text);
 
 ------------------------------------------------------------------ 실시간 (상대가 바꾸면 바로 반영)
-alter publication supabase_realtime add table public.events, public.annivs, public.photos, public.couples, public.couple_members, public.notes;
+alter publication supabase_realtime add table public.events, public.annivs, public.photos, public.couples, public.couple_members, public.notes, public.messages;

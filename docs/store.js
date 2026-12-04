@@ -5,7 +5,7 @@
 "use strict";
 const LKEY = "cc.v1";
 const LDEF = {
-  events: [], annivs: [], photos: {}, start: "", nickname: "", colors: {}, notes: {},
+  events: [], annivs: [], photos: {}, start: "", nickname: "", colors: {}, notes: {}, messages: [], chatSeen: 0,
   settings: { wToday: true, wAnniv: true, wPhoto: true, theme: "system", zoom: 1, nAnniv: false, nDaily: false },
   posts: null, blocked: [], reported: [], rules: false,
   shifts: {}, // 근무 이름 → {t: 시작, e: 끝} 시간 (사진으로 추가할 때 자동 입력). ponytail: 이 기기에만 저장, 기기 간 공유가 필요하면 DB 로
@@ -27,7 +27,7 @@ function makeLocal(L, persist, demo) {
     async load() {
       return {
         events: L.events.map((e) => ({ rep: "none", end_d: null, ...e, mine: e.who !== "you" })),
-        annivs: L.annivs, photos: L.photos, start: L.start, colors: L.colors, notes: L.notes,
+        annivs: L.annivs, photos: L.photos, start: L.start, colors: L.colors, notes: L.notes, messages: [...L.messages],
         couple: { code: "DEMO-01", linked: demo, partner: demo ? "서연" : "" },
         me: { id: "me", nickname: nick() },
       };
@@ -45,6 +45,7 @@ function makeLocal(L, persist, demo) {
     async setStart(d) { L.start = d; persist(); },
     async setColor(t, c) { if (c) L.colors[t] = c; else delete L.colors[t]; persist(); },
     async setNote(d, body) { L.notes[d] = { ...L.notes[d], me: body }; if (!body) delete L.notes[d].me; persist(); },
+    async sendMessage(text) { const m = { id: newId(), mine: true, text, t: Date.now() }; L.messages.push(m); persist(); return m; },
     async setPhoto(d, dataUrl) { L.photos[d] = dataUrl; if (!persist()) { delete L.photos[d]; throw new Error("full"); } },
     async delPhoto(d) { delete L.photos[d]; persist(); },
     async setNickname(n) { L.nickname = n; persist(); },
@@ -72,9 +73,10 @@ function makeLocal(L, persist, demo) {
 }
 
 /* ------------------------------------------------------------ Supabase */
-function makeCloud(sb, user, onRemoteChange) {
+function makeCloud(sb, user, onRemoteChange, onMessage) {
   let cid = null, channel = null, timer = null, stopped = false;
   const ok = ({ data, error }) => { if (error) throw error; return data; };
+  const msg = (m) => ({ id: m.id, mine: m.sender === user.id, text: m.body, t: ts(m.created_at) });
   const blob = async (dataUrl) => (await fetch(dataUrl)).blob();
   const signed = async (bucket, paths) => {
     if (!paths.length) return {};
@@ -100,6 +102,8 @@ function makeCloud(sb, user, onRemoteChange) {
     // 삭제 이벤트에는 couple_id 가 안 실려 와서 필터가 안 맞음 → 필터 없이 받음 (RLS 가 내 커플 것만 보냄)
     for (const table of ["events", "annivs", "photos", "notes"])
       channel.on("postgres_changes", { event: "DELETE", schema: "public", table }, again);
+    // 채팅은 전체를 다시 읽지 않고 온 메시지만 바로 붙임 (놓친 건 다음 load 때 채워짐)
+    channel.on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `couple_id=eq.${cid}` }, (p) => onMessage(msg(p.new)));
     channel.subscribe();
   }
 
@@ -108,12 +112,14 @@ function makeCloud(sb, user, onRemoteChange) {
     async load() {
       const couple = ok(await sb.rpc("ensure_couple"));
       if (couple.id !== cid) { cid = couple.id; subscribe(); }
-      const [members, events, annivs, photos, notes] = await Promise.all([
+      const [members, events, annivs, photos, notes, messages] = await Promise.all([
         sb.from("couple_members").select("user_id").then(ok),
         sb.from("events").select("*").then(ok),
         sb.from("annivs").select("*").then(ok),
         sb.from("photos").select("d,path").then(ok),
         sb.from("notes").select("d,owner,body").then(ok),
+        // ponytail: 최근 200개만. 더 옛날 대화를 봐야 하면 '이전 대화 보기' 추가
+        sb.from("messages").select("id,sender,body,created_at").order("id", { ascending: false }).limit(200).then(ok),
       ]);
       const ids = members.map((m) => m.user_id);
       const profiles = ok(await sb.from("profiles").select("id,nickname").in("id", ids));
@@ -125,7 +131,7 @@ function makeCloud(sb, user, onRemoteChange) {
           id: e.id, d: e.d, end_d: e.end_d, t: e.t ? e.t.slice(0, 5) : "", end_t: e.end_t ? e.end_t.slice(0, 5) : "", title: e.title, rep: e.rep, imported: e.imported,
           who: e.shared ? "both" : e.owner === user.id ? "me" : "you", mine: e.owner === user.id || e.shared,
         })),
-        annivs, start: couple.start || "", colors: couple.colors || {},
+        annivs, start: couple.start || "", colors: couple.colors || {}, messages: messages.reverse().map(msg),
         notes: notes.reduce((m, n) => ((m[n.d] ??= {})[n.owner === user.id ? "me" : "you"] = n.body, m), {}),
         photos: Object.fromEntries(photos.filter((p) => urls[p.path]).map((p) => [p.d, urls[p.path]])),
         couple: { code: couple.code, linked: !!partnerId, partner: partnerId ? nick(partnerId) || "상대방" : "" },
@@ -146,6 +152,7 @@ function makeCloud(sb, user, onRemoteChange) {
       if (body) ok(await sb.from("notes").upsert({ couple_id: cid, d, owner: user.id, body }));
       else ok(await sb.from("notes").delete().eq("d", d).eq("owner", user.id));
     },
+    async sendMessage(text) { return msg(ok(await sb.from("messages").insert({ couple_id: cid, body: text }).select().single())); },
     async setPhoto(d, dataUrl) {
       const old = ok(await sb.from("photos").select("path").eq("d", d).maybeSingle());
       const path = await upload("photos", dataUrl);

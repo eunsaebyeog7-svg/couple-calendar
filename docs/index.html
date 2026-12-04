@@ -45,8 +45,9 @@ h1{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}
 .av.me{background:var(--me)} .av.you{background:var(--you);margin-left:-10px;border:2px solid var(--surface)}
 main{flex:1;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
-nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding-bottom:var(--sab);position:sticky;bottom:0;z-index:4;background:var(--surface)}
-nav button{background:none;border:0;padding:12px 0 14px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.foot{position:sticky;bottom:0;z-index:4;background:var(--surface)}   /* 채팅 입력 칸(#slot) + 하단 메뉴 */
+nav{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav button{position:relative;background:none;border:0;padding:12px 0 14px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 nav button[aria-current="true"]{color:var(--fg);font-weight:700}
 nav svg{width:22px;height:22px}
 button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within,a:focus-visible{outline:2px solid var(--both);outline-offset:2px}
@@ -187,6 +188,17 @@ button.mc[aria-pressed=false]{background:none;color:var(--muted);text-decoration
 .links{display:flex;gap:16px;justify-content:center;font-size:13px}
 .big{font-family:var(--display);font-size:40px;text-align:center;color:var(--you);line-height:1}
 
+/* 채팅 */
+nav button.new::after{content:"";position:absolute;top:9px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--you)}
+.chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.msg{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--bg);align-self:flex-start;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:var(--me-soft)}
+.msg time{display:block;font-size:10px;color:var(--muted)}
+.dayline{align-self:center;font-size:12px;color:var(--muted);padding:6px 0}
+.chatform{padding:8px 20px;border-top:1px solid var(--line)}
+.chatform .cta{flex:none;padding:10px 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
 /* 커뮤니티 */
 textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:96px;resize:vertical}
 .post{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
@@ -248,13 +260,15 @@ textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid
       <div class="pair"><span class="av me" id="avMe"></span><span class="av you" id="avYou"></span><span id="dplus"></span></div>
     </header>
     <main id="view"></main>
+    <div class="foot"><div id="slot"></div>
     <nav>
       <button data-tab="cal" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>캘린더</button>
-      <button data-tab="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진으로 추가</button>
+      <button data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>채팅</button>
+      <button data-tab="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 추가</button>
       <button data-tab="anniv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>기념일</button>
       <button data-tab="comm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></svg>커뮤니티</button>
       <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
-    </nav>
+    </nav></div>
   </div>
 </div>
 
@@ -273,7 +287,7 @@ const sb = configured ? supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KE
 let user = null, S = null;                       // S = 저장소 (store.js: makeLocal / makeCloud)
 const L = readLocal();                           // 이 기기 설정·데모 데이터 (cc.v1)
 const persist = () => { const ok = writeLocal(L); if(!ok) toast("저장 공간이 부족해요. 오래된 사진을 지워 주세요."); return ok; };
-let db = { events:[], annivs:[], photos:{}, start:"", couple:{}, me:{} };   // 화면에 보이는 데이터
+let db = { events:[], annivs:[], photos:{}, messages:[], start:"", couple:{}, me:{} };   // 화면에 보이는 데이터
 const NAME = {me:"나", you:"상대방", both:"함께", anniv:"기념일"};
 
 /* ---------- 날짜 ---------- */
@@ -412,7 +426,7 @@ function show(which){ $("#login").hidden = which!=="login"; $("#nick").hidden = 
 async function setUser(u){
   S?.stop?.(); user = u; form = null; confirmDelete = confirmLeave = false;
   if(!u){ S = null; show("login"); return; }
-  S = u.demo ? makeLocal(L, persist, true) : makeCloud(sb, u, () => refresh().catch(()=>{}));
+  S = u.demo ? makeLocal(L, persist, true) : makeCloud(sb, u, () => refresh().catch(()=>{}), addMsg);
   if(u.demo) seedDemo();
   show("shell"); $("#view").innerHTML = `<div class="loading"><div class="spin" role="status" aria-label="불러오는 중"></div></div>`;
   try{ await Promise.race([refresh(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000))]); }
@@ -676,6 +690,33 @@ function community(){
 const findPost = id => feed.find(p => p.id===id);
 const reFeed = () => act(() => loadFeed());
 
+/* ---------- 화면: 채팅 (연결된 둘만) ---------- */
+const hm = t => new Date(t).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"});
+// 안 읽은 표시: 마지막으로 본 시각은 이 기기에만 저장 (L.chatSeen)
+function badge(){
+  const b = $('nav [data-tab="chat"]'), on = tab!=="chat" && db.couple.linked && db.messages.some(m => !m.mine && m.t > L.chatSeen);
+  b.classList.toggle("new", on); on ? b.setAttribute("aria-label", "채팅, 새 메시지 있음") : b.removeAttribute("aria-label");
+}
+function addMsg(m){ if(db.messages.some(x => x.id===m.id)) return; db.messages.push(m); tab==="chat" ? chat() : badge(); }
+function chat(){
+  if(!db.couple.linked){
+    $("#slot").replaceChildren();
+    $("#view").innerHTML = `<div class="card"><b>둘만의 채팅</b><p class="note">상대와 연결하면 두 사람만 볼 수 있는 채팅을 쓸 수 있어요. 다른 사람은 볼 수도, 보낼 수도 없어요.</p><button class="cta" data-tab="set">연결하러 가기</button></div>`;
+    return;
+  }
+  // 입력 칸은 한 번만 만듦: 메시지가 올 때마다 다시 그리면 쓰던 글과 키보드가 사라짐
+  if(!$("#chatLog")) $("#view").innerHTML = `<div class="chat" id="chatLog" role="log" aria-label="${esc(NAME.you)}님과의 채팅"></div>`;
+  if(!$("#chatForm")) $("#slot").innerHTML = `<form class="row chatform" id="chatForm"><input type="text" id="chatIn" maxlength="1000" required autocomplete="off" enterkeyhint="send" placeholder="${esc(NAME.you)}님에게 메시지" aria-label="메시지"><button class="cta">보내기</button></form>`;
+  let day = "";
+  $("#chatLog").innerHTML = db.messages.length ? db.messages.map(m => {
+    const k = iso(new Date(m.t)), head = k===day ? "" : `<div class="dayline">${kdate(k)} (${wday(k)})</div>`; day = k;
+    return `${head}<div class="msg${m.mine?" mine":""}"><span class="sr">${esc(m.mine ? NAME.me : NAME.you)}: </span>${esc(m.text)}<time>${hm(m.t)}</time></div>`;
+  }).join("") : `<div class="empty">아직 메시지가 없어요. 첫 메시지를 보내 보세요.</div>`;
+  const last = db.messages.at(-1);
+  if(last && last.t > L.chatSeen){ L.chatSeen = last.t; persist(); }
+  scrollTo(0, document.documentElement.scrollHeight);
+}
+
 /* ---------- 화면: 설정 ---------- */
 let blockedList = null, nickEdit = false;
 function settings(){
@@ -718,7 +759,7 @@ function settings(){
     <div class="links"><a href="terms.html" data-ext>이용약관</a><a href="privacy.html" data-ext>개인정보처리방침</a><a href="delete-account.html" data-ext>계정 삭제 안내</a></div>`;
 }
 
-const render = () => { if(!S) return; $("#dplus").textContent = db.start ? `D+${days(db.start,TODAY)+1}` : ""; ({cal, up:upload, anniv, comm:community, set:settings})[tab](); };
+const render = () => { if(!S) return; $("#dplus").textContent = db.start ? `D+${days(db.start,TODAY)+1}` : ""; if(tab!=="chat") $("#slot").replaceChildren(); ({cal, chat, up:upload, anniv, comm:community, set:settings})[tab](); badge(); };
 function goTab(t){ tab=t; form=null; viewing=null; confirmDelete=confirmLeave=nickEdit=false; menuFor=editing=null; if(t==="set") blockedList=null; document.querySelectorAll("nav button").forEach(n => n.setAttribute("aria-current", n.dataset.tab===t)); render(); }
 const nickOk = n => { if(n.length<2) { toast("닉네임은 2자 이상이에요."); return false; } if(!clean(n)) { toast("쓸 수 없는 표현이 있어요."); return false; } return true; };
 
@@ -806,6 +847,13 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   if(f.id==="noteForm"){ const v = viewing, body = $("#noteIn").value.trim(); await act(async () => { await S.setNote(v, body); $("#noteIn").value = body; await refresh(); }, body ? "오늘의 한줄을 남겼어요" : "한줄을 지웠어요"); return; }
+  if(f.id==="chatForm"){
+    const i = $("#chatIn"), text = i.value.trim();
+    if(!text) return;
+    i.value = "";
+    if(!await act(async () => addMsg(await S.sendMessage(text))) && !i.value) i.value = text;   // 못 보냈으면 쓰던 글 되돌림
+    return;
+  }
   if(f.id==="evForm"){
     const allDay = $("#evAllDay").checked, end = $("#evEnd").value;
     const ev = { d:form.d, end_d: end && end > form.d ? end : null, t: allDay ? "" : tget($('[data-tp="evT"]')), end_t: allDay ? "" : tget($('[data-tp="evE"]')), title:$("#evTitle").value.trim(), rep:$("#evRep").value, shared:form.shared };
