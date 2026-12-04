@@ -1,11 +1,11 @@
 -- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 한 번 실행하세요. (새 프로젝트 기준)
--- 원칙: 모든 테이블은 RLS 로 막고, 커플 데이터는 같은 커플만, 커뮤니티는 로그인한 사람만 봄.
+-- 원칙: 모든 테이블은 RLS 로 막고, 커플 데이터(일정·사진·채팅)는 같은 커플만 봄.
 -- auth.users 를 지우면(회원 탈퇴) on delete cascade 로 그 사람 데이터가 함께 지워짐.
 
 -- 새 Supabase 프로젝트는 표 권한을 자동으로 주지 않음 → 로그인한 사용자에게 직접 부여 (실제 허용 범위는 아래 RLS 정책이 정함)
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 
------------------------------------------------------------------- 프로필 (커뮤니티 닉네임)
+------------------------------------------------------------------ 프로필 (닉네임)
 create table public.profiles (
   id uuid primary key default auth.uid() references auth.users on delete cascade,
   nickname text not null check (char_length(nickname) between 2 and 12),
@@ -74,13 +74,17 @@ create table public.notes (                       -- 오늘의 한줄: 날짜마
   body text not null check (char_length(body) between 1 and 100),
   primary key (couple_id, d, owner)
 );
-create table public.messages (                    -- 둘만의 채팅 (고치기·지우기 없음)
+create table public.messages (                    -- 둘만의 채팅
   id bigint generated always as identity primary key,
   couple_id uuid not null references public.couples on delete cascade,
   sender uuid not null default auth.uid() references auth.users on delete cascade,
-  body text not null check (char_length(body) between 1 and 1000),
-  created_at timestamptz not null default now()
+  body text not null check (char_length(body) <= 1000),
+  image_path text,                                -- Storage 'photos' 버킷: {보낸 사람 id}/{파일}
+  edited boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (body <> '' or image_path is not null)    -- 글이나 사진 중 하나는 있어야 함
 );
+create index on public.messages (image_path) where image_path is not null;
 create index on public.messages (couple_id, id desc);
 
 alter table public.profiles       enable row level security;
@@ -92,7 +96,9 @@ alter table public.photos         enable row level security;
 alter table public.notes          enable row level security;
 alter table public.messages       enable row level security;
 
-create policy "read profiles" on public.profiles for select to authenticated using (true);
+-- 닉네임은 본인과 연결된 상대만 봄
+create policy "read profiles" on public.profiles for select to authenticated
+  using (id = auth.uid() or id in (select user_id from public.couple_members where couple_id = public.my_couple()));
 create policy "own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
 create policy "edit profile" on public.profiles for update to authenticated using (id = auth.uid());
 
@@ -128,9 +134,16 @@ create policy "own notes" on public.notes for all to authenticated
   using (couple_id = public.my_couple() and owner = auth.uid()) with check (couple_id = public.my_couple() and owner = auth.uid());
 
 create policy "read messages" on public.messages for select to authenticated using (couple_id = public.my_couple());
+-- 사진은 내 폴더에 올린 파일만 붙일 수 있음 (남의 파일 경로를 붙여 읽는 것 방지)
 create policy "send messages" on public.messages for insert to authenticated
-  with check (couple_id = public.my_couple() and sender = auth.uid());
-revoke update, delete on public.messages from authenticated;      -- 읽기·보내기만
+  with check (couple_id = public.my_couple() and sender = auth.uid()
+    and (image_path is null or image_path like auth.uid()::text || '/%'));
+create policy "edit messages" on public.messages for update to authenticated
+  using (couple_id = public.my_couple() and sender = auth.uid()) with check (couple_id = public.my_couple() and sender = auth.uid());
+create policy "delete messages" on public.messages for delete to authenticated
+  using (couple_id = public.my_couple() and sender = auth.uid());
+revoke update on public.messages from authenticated;
+grant update (body, edited) on public.messages to authenticated;   -- 보낸 사람·시각·사진은 못 바꿈
 
 -- 새 커플 공간 (코드가 겹치면 다시 뽑기)
 create function public.new_couple() returns public.couples
@@ -223,92 +236,6 @@ end $$;
 create trigger drop_empty_couple after delete or update of couple_id on public.couple_members
   for each row execute function public.drop_empty_couple();
 
------------------------------------------------------------------- 커뮤니티
--- 스토어 UGC 규정(App Store 1.2, Google Play UGC 정책): 이용 규칙 동의, 필터, 신고, 차단, 24시간 내 검토.
-create table public.posts (
-  id uuid primary key default gen_random_uuid(),
-  author uuid not null default auth.uid() references public.profiles on delete cascade,
-  cat text not null check (cat in ('daily','qna','talk')),
-  body text not null check (char_length(body) between 1 and 1000),
-  image_path text,                       -- Storage 'community' 버킷
-  hidden boolean not null default false, -- 신고 3건 자동 숨김 또는 관리자 숨김
-  created_at timestamptz not null default now()
-);
-create index on public.posts (created_at desc);
-create table public.comments (
-  id uuid primary key default gen_random_uuid(),
-  post_id uuid not null references public.posts on delete cascade,
-  author uuid not null default auth.uid() references public.profiles on delete cascade,
-  body text not null check (char_length(body) between 1 and 300),
-  hidden boolean not null default false,
-  created_at timestamptz not null default now()
-);
-create index on public.comments (post_id);
-create table public.likes (
-  post_id uuid references public.posts on delete cascade,
-  user_id uuid default auth.uid() references auth.users on delete cascade,
-  primary key (post_id, user_id)
-);
-create table public.blocks (
-  blocker uuid default auth.uid() references auth.users on delete cascade,
-  blocked uuid references public.profiles on delete cascade,
-  primary key (blocker, blocked)
-);
-create table public.reports (
-  id uuid primary key default gen_random_uuid(),
-  reporter uuid not null default auth.uid() references auth.users on delete cascade,
-  post_id uuid references public.posts on delete cascade,
-  comment_id uuid references public.comments on delete cascade,
-  reason text,
-  resolved boolean not null default false,
-  created_at timestamptz not null default now(),
-  check (num_nonnulls(post_id, comment_id) = 1),
-  unique (reporter, post_id), unique (reporter, comment_id)
-);
-
-alter table public.posts    enable row level security;
-alter table public.comments enable row level security;
-alter table public.likes    enable row level security;
-alter table public.blocks   enable row level security;
-alter table public.reports  enable row level security;
-
-create policy "read posts" on public.posts for select to authenticated
-  using ((not hidden or author = auth.uid()) and author not in (select blocked from public.blocks where blocker = auth.uid()));
-create policy "write posts" on public.posts for insert to authenticated with check (author = auth.uid() and not hidden);
-create policy "edit posts" on public.posts for update to authenticated using (author = auth.uid());
-create policy "delete posts" on public.posts for delete to authenticated using (author = auth.uid());
-revoke update on public.posts from authenticated;
-grant update (body, cat, image_path) on public.posts to authenticated;   -- hidden 은 못 바꿈
-
-create policy "read comments" on public.comments for select to authenticated
-  using ((not hidden or author = auth.uid()) and author not in (select blocked from public.blocks where blocker = auth.uid()));
-create policy "write comments" on public.comments for insert to authenticated with check (author = auth.uid() and not hidden);
-create policy "delete comments" on public.comments for delete to authenticated using (author = auth.uid());
-
-create policy "read likes" on public.likes for select to authenticated using (true);
-create policy "like" on public.likes for insert to authenticated with check (user_id = auth.uid());
-create policy "unlike" on public.likes for delete to authenticated using (user_id = auth.uid());
-
-create policy "own blocks" on public.blocks for all to authenticated
-  using (blocker = auth.uid()) with check (blocker = auth.uid());
-
--- 신고는 넣기만 가능. 확인은 대시보드 Table Editor > reports (README '신고 처리' 참고)
-create policy "file report" on public.reports for insert to authenticated with check (reporter = auth.uid());
-
--- 서로 다른 3명이 신고하면 바로 숨김 (관리자 검토 전 1차 차단)
-create function public.auto_hide() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  if new.post_id is not null and (select count(*) from public.reports where post_id = new.post_id) >= 3 then
-    update public.posts set hidden = true where id = new.post_id;
-  end if;
-  if new.comment_id is not null and (select count(*) from public.reports where comment_id = new.comment_id) >= 3 then
-    update public.comments set hidden = true where id = new.comment_id;
-  end if;
-  return null;
-end $$;
-create trigger auto_hide after insert on public.reports for each row execute function public.auto_hide();
-
 ------------------------------------------------------------------ Apple 로그인 탈퇴 처리용 토큰
 -- Apple 은 탈퇴 시 토큰 철회(revoke)를 요구. 로그인 직후 받은 refresh token 을 저장해 두고
 -- delete-account 함수(service role)만 읽음. 앱은 아래 함수로 쓰기만 가능.
@@ -341,25 +268,19 @@ grant execute on function public.ensure_couple(), public.join_couple(text), publ
   public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text) to authenticated;
 
 ------------------------------------------------------------------ 사진 저장소 (Storage)
-insert into storage.buckets (id, name, public) values ('photos', 'photos', false), ('community', 'community', false);
+insert into storage.buckets (id, name, public) values ('photos', 'photos', false);
 
--- 오늘의 우리: 내 폴더에만 올리고, 같은 커플이 등록한 사진만 볼 수 있음
+-- 오늘의 우리·채팅 사진: 내 폴더에만 올리고, 같은 커플이 등록한 사진만 볼 수 있음
 create policy "photos upload" on storage.objects for insert to authenticated
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "photos read" on storage.objects for select to authenticated
   using (bucket_id = 'photos' and ((storage.foldername(name))[1] = auth.uid()::text
-    or exists (select 1 from public.photos p where p.path = name and p.couple_id = public.my_couple())));
+    or exists (select 1 from public.photos p where p.path = name and p.couple_id = public.my_couple())
+    or exists (select 1 from public.messages m where m.image_path = name and m.couple_id = public.my_couple())));
 create policy "photos delete" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and ((storage.foldername(name))[1] = auth.uid()::text
     or exists (select 1 from public.photos p where p.path = name and p.couple_id = public.my_couple())));
--- ponytail: 연결할 때 날짜가 겹쳐 버려진 사진 파일은 저장소에 남음. 쌓이면 주기적 정리 함수 추가.
-
--- 커뮤니티: 로그인한 사람은 모두 보고, 내 폴더에만 올리고 지움
-create policy "community upload" on storage.objects for insert to authenticated
-  with check (bucket_id = 'community' and (storage.foldername(name))[1] = auth.uid()::text);
-create policy "community read" on storage.objects for select to authenticated using (bucket_id = 'community');
-create policy "community delete" on storage.objects for delete to authenticated
-  using (bucket_id = 'community' and (storage.foldername(name))[1] = auth.uid()::text);
+-- ponytail: 연결할 때 날짜가 겹쳐 버려진 사진 파일, 비워진 채팅의 사진 파일은 저장소에 남음(올린 사람만 읽힘, 탈퇴 때 삭제). 쌓이면 주기적 정리 함수 추가.
 
 ------------------------------------------------------------------ 실시간 (상대가 바꾸면 바로 반영)
 alter publication supabase_realtime add table public.events, public.annivs, public.photos, public.couples, public.couple_members, public.notes, public.messages;
