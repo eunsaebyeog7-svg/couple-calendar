@@ -23,9 +23,10 @@ const SCHEMA = {
           d: { type: "string", description: "start date, YYYY-MM-DD" },
           end_d: { type: "string", description: "last date YYYY-MM-DD for multi-day events, otherwise empty string" },
           t: { type: "string", description: "start time HH:MM (24h), empty string if all-day" },
+          end_t: { type: "string", description: "end time HH:MM (24h) if written, otherwise empty string" },
           title: { type: "string", description: "short title in the language written on the image" },
         },
-        required: ["d", "end_d", "t", "title"],
+        required: ["d", "end_d", "t", "end_t", "title"],
         additionalProperties: false,
       },
     },
@@ -39,6 +40,7 @@ Today is ${today} (Korea time). Extract every dated event that belongs to this p
 - Resolve each date to YYYY-MM-DD. If the year is missing, pick the year that puts the date closest to today.
 - For weekly timetables without dates, use the next occurrence of each weekday on or after today.
 - t: start time in 24h HH:MM, or "" when there is no time (all-day, shift names like 주간/야간 without hours).
+- end_t: end time in 24h HH:MM when a range is written (e.g. 09:00-18:00), otherwise "". It may be earlier than t for overnight shifts.
 - end_d: the last date for an event that spans several days, otherwise "".
 - title: short (max 30 characters), keep the original wording (e.g. 야간 근무, 수업 보강).
 - Skip days marked off (휴무, OFF, 비번), holidays printed by the calendar itself, and anything you cannot read clearly.
@@ -81,9 +83,9 @@ Deno.serve(async (req) => {
     const parsed = JSON.parse(text && text.type === "text" ? text.text : '{"events":[]}');
     // 형식이 맞는 것만 통과 (사람이 추가 전에 한 번 더 확인함)
     const events = (parsed.events ?? [])
-      .filter((e: Record<string, string>) => DATE.test(e.d) && (e.t === "" || TIME.test(e.t)) && (e.end_d === "" || (DATE.test(e.end_d) && e.end_d >= e.d)) && e.title?.trim())
+      .filter((e: Record<string, string>) => DATE.test(e.d) && (e.t === "" || TIME.test(e.t)) && (e.end_t === "" || TIME.test(e.end_t)) && (e.end_d === "" || (DATE.test(e.end_d) && e.end_d >= e.d)) && e.title?.trim())
       .slice(0, 60)
-      .map((e: Record<string, string>) => ({ d: e.d, end_d: e.end_d || null, t: e.t || null, title: e.title.trim().slice(0, 60) }));
+      .map((e: Record<string, string>) => ({ d: e.d, end_d: e.end_d || null, t: e.t || null, end_t: (e.t && e.end_t) || null, title: e.title.trim().slice(0, 60) }));
     return json({ events });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return json({ error: "busy" }, 429);
