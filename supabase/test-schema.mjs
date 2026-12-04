@@ -143,6 +143,18 @@ await as(U.a, "insert into storage.objects(bucket_id,name) values ('photos',$1)"
 await fails(as(U.c, "insert into storage.objects(bucket_id,name) values ('photos',$1)", [`${U.a}/y.jpg`]), "row-level security");
 assert.equal((await as(U.c, "select count(*)::int n from storage.objects"))[0].n, 0, "남의 커플 사진 못 봄");
 
+// 알림 구독: 내 기기만 보고 지움, 같은 기기에 다른 사람이 로그인하면 그 사람 것으로
+await as(U.a, "select save_push('https://web.push.apple.com/dev1','key','auth')");
+assert.equal((await as(U.a, "select count(*)::int n from push_subs"))[0].n, 1);
+assert.equal((await as(U.c, "select count(*)::int n from push_subs"))[0].n, 0, "남의 구독은 못 봄");
+await as(U.c, "delete from push_subs");   // 남의 구독은 0행
+await fails(as(U.c, "insert into push_subs(endpoint,p256dh,auth) values ('https://x/y','k','a')"), "permission denied");
+await fails(as(U.c, "select save_push('http://evil.example/x','k','a')"), "check constraint");
+await as(U.c, "select save_push('https://web.push.apple.com/dev1','key2','auth2')");
+assert.equal((await as(U.a, "select count(*)::int n from push_subs"))[0].n, 0);
+assert.deepEqual((await as(U.c, "select p256dh from push_subs")), [{ p256dh: "key2" }]);
+assert.equal((await as(U.c, "delete from push_subs returning endpoint")).length, 1);
+
 // Apple 토큰: 쓰기만, 읽기 불가
 await as(U.a, "select save_apple_token('tok1')"); await as(U.a, "select save_apple_token('tok2')");
 assert.equal((await as(U.a, "select count(*)::int n from apple_tokens"))[0].n, 0);

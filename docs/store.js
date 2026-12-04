@@ -56,6 +56,7 @@ function makeLocal(L, persist, demo) {
     async setPhoto(d, dataUrl) { L.photos[d] = dataUrl; if (!persist()) { delete L.photos[d]; throw new Error("full"); } },
     async delPhoto(d) { delete L.photos[d]; persist(); },
     async setNickname(n) { L.nickname = n; persist(); },
+    async savePush() {}, async dropPush() {}, notify() {},
     async join() { throw new Error("needs_login"); },
     async leave() { throw new Error("needs_login"); },
     async deleteAccount() {},
@@ -170,6 +171,10 @@ function makeCloud(sb, user, onRemoteChange, onChat) {
       if (error?.code === "23505") throw new Error("nickname_taken");
       if (error) throw error;
     },
+    // 채팅 알림: 이 기기의 구독을 저장·삭제, 방금 보낸 메시지를 상대 기기로 알림 (실패해도 채팅은 그대로)
+    async savePush(s) { ok(await sb.rpc("save_push", { p_endpoint: s.endpoint, p_p256dh: s.keys.p256dh, p_auth: s.keys.auth })); },
+    async dropPush(endpoint) { ok(await sb.from("push_subs").delete().eq("endpoint", endpoint)); },
+    notify(id) { sb.functions.invoke("notify", { body: { id } }).catch(() => {}); },
     async join(code) { ok(await sb.rpc("join_couple", { p_code: code })); },
     async leave() { ok(await sb.rpc("leave_couple")); },
     async deleteAccount() { ok(await sb.functions.invoke("delete-account", { method: "POST" })); },

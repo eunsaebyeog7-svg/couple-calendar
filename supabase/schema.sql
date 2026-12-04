@@ -261,11 +261,31 @@ language sql security invoker set search_path = '' as $$
   from jsonb_array_elements(p_rows) r;
 $$;
 
+------------------------------------------------------------------ 채팅 알림 (웹 푸시)
+create table public.push_subs (                   -- 알림을 켠 기기(브라우저)마다 한 줄. 보내기는 서버 함수 notify 가 함
+  endpoint text primary key check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  created_at timestamptz not null default now()
+);
+create index on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+create policy "own push" on public.push_subs for select to authenticated using (user_id = auth.uid());
+create policy "drop push" on public.push_subs for delete to authenticated using (user_id = auth.uid());
+revoke insert, update on public.push_subs from authenticated;
+-- 저장은 함수로만: 같은 기기에 다른 사람이 로그인하면 그 기기의 구독은 새로 로그인한 사람 것으로 바뀜
+create function public.save_push(p_endpoint text, p_p256dh text, p_auth text) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.push_subs (endpoint, user_id, p256dh, auth) values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth;
+$$;
+
 ------------------------------------------------------------------ 함수 권한
 revoke execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text) from public, anon;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text), public.save_push(text, text, text) from public, anon;
 grant execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text) to authenticated;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text), public.save_push(text, text, text) to authenticated;
 
 ------------------------------------------------------------------ 사진 저장소 (Storage)
 insert into storage.buckets (id, name, public) values ('photos', 'photos', false);

@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1f7a8c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
 <title>우리 캘린더</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
@@ -404,6 +406,8 @@ async function setUser(u){
     return;
   }
   if(!db.me.nickname){ show("nick"); $("#nickIn").focus(); }
+  else if(location.hash==="#chat"){ history.replaceState(null, "", location.pathname); goTab("chat"); }   // 알림을 눌러 열었을 때
+  syncPush();
 }
 // 다른 앱(카톡 등)에 다녀오는 동안 놓친 변경 반영 (상대가 내 코드로 연결한 경우 등)
 document.addEventListener("visibilitychange", () => { if(!document.hidden && S?.cloud) refresh().catch(()=>{}); });
@@ -423,8 +427,42 @@ function seedDemo(){
                 {id:newId(), d:addDays(TODAY,9), t:"19:00", title:"저녁 데이트", who:"both"});
   L.demoSeeded = true; persist();
 }
-async function logout(){ if(sb && !user.demo) await sb.auth.signOut({ scope:"local" }); tab="cal"; setUser(null); }
+async function logout(){ await pushOff(); if(sb && !user.demo) await sb.auth.signOut({ scope:"local" }); tab="cal"; setUser(null); }
+
+/* ---------- 채팅 알림 (웹 푸시: 홈 화면에 추가한 앱, 크롬 등) ---------- */
+const pushOk = !native && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const iosWeb = !native && /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone;   // 아이폰 사파리에서 그냥 연 경우
+let pushOn = false;   // 이 기기가 알림을 받는 중인지
+const swReg = () => navigator.serviceWorker.register("sw.js");
+if(pushOk) navigator.serviceWorker.addEventListener("message", e => { if(e.data==="chat" && S && db.me.nickname) goTab("chat"); });
+// 로그인 후: 이미 켠 기기면 서버에 다시 알려 둠 (구독 주소가 바뀌었을 수 있음)
+async function syncPush(){
+  if(!pushOk || !S?.cloud) return;
+  try{
+    const sub = Notification.permission==="granted" && await (await swReg()).pushManager.getSubscription();
+    pushOn = !!sub; if(sub) await S.savePush(sub.toJSON());
+  }catch(e){ console.warn("push", e); }
+  if(tab==="set") settings();
+}
+async function pushOff(){
+  if(!pushOk || !pushOn) return;
+  try{ const sub = await (await swReg()).pushManager.getSubscription(); if(sub){ await S.dropPush(sub.endpoint); await sub.unsubscribe(); } }catch(e){ console.warn("push", e); }
+  pushOn = false;
+}
+async function setPush(on){
+  if(!on){ await pushOff(); toast("채팅 알림을 껐어요"); return settings(); }
+  try{
+    // 권한 묻기는 버튼을 누른 바로 그 순간에 해야 함 (아이폰)
+    if(await Notification.requestPermission() !== "granted") return toast("알림이 막혀 있어요. 휴대폰 설정에서 이 앱의 알림을 허용해 주세요.");
+    const reg = await swReg(); await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(C.VAPID_PUBLIC_KEY.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:key });
+    await S.savePush(sub.toJSON()); pushOn = true; toast("채팅 알림을 켰어요");
+  }catch(e){ console.warn(e); toast("알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요."); }
+  if(tab==="set") settings();
+}
 async function deleteAccount(){
+  await pushOff();
   const ok = await act(async () => { await S.deleteAccount(); if(!user.demo) await sb.auth.signOut({ scope:"local" }).catch(()=>{}); });
   if(!ok) return;
   try{ localStorage.removeItem(LKEY); }catch{}
@@ -665,7 +703,11 @@ function settings(){
       ${sw("wAnniv","기념일 D-day","가장 가까운 기념일")}</div>` : ""}
     <div class="card"><b>알림</b>
       ${native ? sw("nAnniv","기념일 하루 전","오전 9시에 알려 줘요") + sw("nDaily","오늘의 일정","일정이 있는 날 오전 8시")
-               : `<p class="note">알림은 휴대폰 앱에서 켤 수 있어요.</p>`}</div>
+               : ""}
+      ${!S.cloud ? `<p class="note">채팅 알림은 로그인하면 켤 수 있어요.</p>`
+        : pushOk ? `<div class="sw" style="cursor:default"><span>채팅 알림<small>상대가 메시지를 보내면 앱이 꺼져 있어도 알려 줘요</small></span><button class="small" id="pushBtn" aria-pressed="${pushOn}">${pushOn ? "끄기" : "켜기"}</button></div>`
+        : `<p class="note">${iosWeb ? "채팅 알림을 받으려면 사파리 아래의 공유 버튼에서 '홈 화면에 추가'를 누르고, 홈 화면에 생긴 앱을 열어 여기서 켜 주세요. (iOS 16.4 이상)"
+          : "채팅 알림은 사파리에서 '홈 화면에 추가'로 설치한 앱에서 받을 수 있어요."}</p>`}</div>
     <div class="card"><b>화면</b>
       ${seg("theme", [["system","기기 설정"],["light","밝게"],["dark","어둡게"]])}
       ${seg("zoom", [[1,"글자 보통"],[1.15,"크게"],[1.3,"아주 크게"]])}</div>
@@ -754,6 +796,7 @@ document.addEventListener("click", async e => {
   else if(b.id==="leaveNo"){ confirmLeave=false; settings(); }
   else if(b.id==="leaveYes"){ confirmLeave=false; await act(async () => { await S.leave(); await refresh(); }, "연결을 끊었어요"); }
   else if(b.id==="nickEdit"){ nickEdit=true; settings(); $("#nickIn2").focus(); }
+  else if(b.id==="pushBtn") setPush(!pushOn);
   else if(b.id==="logout") logout();
   else if(b.id==="del"){ confirmDelete=true; settings(); }
   else if(b.id==="delNo"){ confirmDelete=false; settings(); }
@@ -768,7 +811,7 @@ document.addEventListener("submit", async e => {
     if(!text) return;
     i.value = ""; msgEdit = null; editBar();
     if(id && findMsg(id)?.text === text) return;
-    const ok = await act(async () => chatEvent("put", id ? await S.editMessage(id, text) : await S.sendMessage(text)));
+    const ok = await act(async () => { const m = id ? await S.editMessage(id, text) : await S.sendMessage(text); chatEvent("put", m); if(!id) S.notify(m.id); });
     if(!ok && !i.value){ i.value = text; msgEdit = id; editBar(); }   // 못 보냈으면 쓰던 글 되돌림
     return;
   }
@@ -803,7 +846,7 @@ document.addEventListener("change", async e => {
   if(/^[te]\d+$/.test(tp||"")){ up.times[up.groups[+tp.slice(1)].title][tp[0]] = tget(t.parentNode); return; }
   if(["file","cam"].includes(t.id) && t.files[0]){ up.img = await shrink(t.files[0], 1600); up.state="idle"; up.sample=false; upload(); }
   else if(t.id==="phFile" && t.files[0]){ const img = await shrink(t.files[0]); await act(async () => { await S.setPhoto(sel, img); await refresh(); }, "오늘의 우리 사진을 남겼어요"); }
-  else if(t.id==="chatImg" && t.files[0]){ const img = await shrink(t.files[0], 1280); t.value = ""; toast("사진을 보내는 중이에요"); await act(async () => chatEvent("put", await S.sendMessage("", img))); }
+  else if(t.id==="chatImg" && t.files[0]){ const img = await shrink(t.files[0], 1280); t.value = ""; toast("사진을 보내는 중이에요"); await act(async () => { const m = await S.sendMessage("", img); chatEvent("put", m); S.notify(m.id); }); }
   else if(t.id==="evAllDay"){ form.allDay = t.checked; document.querySelectorAll(".tp select").forEach(x => x.disabled = t.checked); }
   else if(t.id==="start"){ const v = t.value; await act(async () => { await S.setStart(v); await refresh(); }); }
   else if(t.dataset.set){
