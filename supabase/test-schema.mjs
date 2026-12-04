@@ -76,6 +76,17 @@ await imp(U.b, "2026-12-01", "2026-12-31", []);
 assert.equal((await as(U.a, "select count(*)::int n from events where d >= '2026-12-01'"))[0].n, 2, "상대 사진 일정은 못 지움");
 await as(U.a, "delete from events where d >= '2026-12-01'");
 
+// 일정 색: 둘이 같이 보고, 형식이 틀리면 거절, null 이면 자동으로
+await as(U.a, "select set_color('모닝','#d9480f')");
+await as(U.b, "select set_color('수업','#1864ab')");
+assert.deepEqual((await as(U.b, "select colors from couples"))[0].colors, {"모닝":"#d9480f","수업":"#1864ab"}, "색은 둘이 함께");
+await fails(as(U.a, "select set_color('모닝','red;\" onclick=x')"), "bad_color");
+await fails(as(U.a, "update couples set colors='{}'"), "permission denied");
+await as(U.a, "select set_color('수업',null)");
+assert.deepEqual((await as(U.a, "select colors from couples"))[0].colors, {"모닝":"#d9480f"});
+await as(U.c, "select set_color('남의 색','#000000')");
+assert.deepEqual((await as(U.a, "select colors from couples"))[0].colors, {"모닝":"#d9480f"}, "다른 커플 색은 못 바꿈");
+
 // 연결 끊기: B 는 B 일정만 가져감
 await as(U.b, "select leave_couple()");
 assert.deepEqual((await as(U.b, "select title from events order by title")).map(r => r.title), ["B 하루종일"]);

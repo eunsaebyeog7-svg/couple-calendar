@@ -19,6 +19,7 @@ create table public.couples (
   -- 6자리 랜덤 코드. 충돌하면 new_couple() 이 다시 뽑음.
   code text not null unique default upper(substr(md5(random()::text), 1, 3) || '-' || substr(md5(random()::text), 1, 3)),
   start date,
+  colors jsonb not null default '{}'::jsonb,   -- 일정 종류(제목)별 색 {"모닝":"#d9480f"}. set_color() 로만 바꿈
   created_at timestamptz not null default now()
 );
 create table public.couple_members (
@@ -152,10 +153,21 @@ begin
     if target.start is null then
       update public.couples set start = (select start from public.couples where id = old) where id = target.id returning * into target;
     end if;
+    update public.couples set colors = (select colors from public.couples where id = old) || colors where id = target.id returning * into target;
     delete from public.couple_members where user_id = auth.uid();   -- 빈 공간은 아래 트리거가 지움
   end if;
   insert into public.couple_members (user_id, couple_id) values (auth.uid(), target.id);
   return target;
+end $$;
+
+-- 일정 종류별 색 정하기 (null = 자동 색으로). 색 형식을 여기서 검사해서 화면에 이상한 값이 못 들어감
+create function public.set_color(p_title text, p_color text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_color is not null and p_color !~ '^#[0-9a-f]{6}$' then raise exception 'bad_color'; end if;
+  if length(p_title) not between 1 and 60 then raise exception 'bad_title'; end if;
+  update public.couples set colors = case when p_color is null then colors - p_title else colors || jsonb_build_object(p_title, p_color) end
+  where id = public.my_couple();
 end $$;
 
 -- 연결 끊기: 내가 만든 내 일정만 들고 새 공간으로. 함께 일정·기념일·사진은 상대에게 남음.
@@ -295,9 +307,9 @@ $$;
 
 ------------------------------------------------------------------ 함수 권한
 revoke execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb) from public, anon;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text) from public, anon;
 grant execute on function public.ensure_couple(), public.join_couple(text), public.leave_couple(),
-  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb) to authenticated;
+  public.save_apple_token(text), public.my_couple(), public.import_events(date, date, jsonb), public.set_color(text, text) to authenticated;
 
 ------------------------------------------------------------------ 사진 저장소 (Storage)
 insert into storage.buckets (id, name, public) values ('photos', 'photos', false), ('community', 'community', false);
