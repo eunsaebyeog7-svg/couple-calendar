@@ -522,7 +522,7 @@ function cal(){
     const k = key(y,m,d), es = eventsOn(k);
     const bars = [...annivOn(k).map(a => `<i class="bar an">${esc(a.name)}</i>`), ...es.map(e => `<i class="bar ${e.who}" style="background:${tint(e.title)};color:${ink(tint(e.title))}">${esc(e.title)}</i>`)];
     const free = !eventsOn(k,true).length;
-    cells += `<button class="day${k===sel?" sel":""}${k===TODAY?" today":""}${free?" free":""}" data-d="${k}" aria-label="${m+1}월 ${d}일 일정 ${es.length}개">
+    cells += `<button class="day${k===sel?" sel":""}${k===TODAY?" today":""}${free&&!db.photos[k]?" free":""}" data-d="${k}" aria-label="${m+1}월 ${d}일 일정 ${es.length}개">
       <span>${d}</span>${!db.photos[k] ? "" : bars.length ? `<img class="pth" src="${db.photos[k]}" alt="">` : `<img class="dph" src="${db.photos[k]}" alt="${m+1}월 ${d}일 사진 크게 보기" data-view="${k}">`}<span class="bars">${bars.slice(0,3).join("")}${bars.length>3 ? `<i class="more">+${bars.length-3}</i>` : ""}</span></button>`;
   }
   const list = eventsOn(sel), an = annivOn(sel), ph = db.photos[sel];
