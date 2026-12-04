@@ -1,5 +1,8 @@
 {
   "appId": "com.eunsaebyeog.couplecalendar",
   "appName": "우리 캘린더",
-  "webDir": "docs"
+  "webDir": "docs",
+  "server": {
+    "url": "https://eunsaebyeog7-svg.github.io/couple-calendar/"
+  }
 }
