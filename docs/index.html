@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1f7a8c">
 <title>우리 캘린더</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
@@ -31,6 +31,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
+html{touch-action:manipulation}   /* 두 번 톡 확대 막기 */
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);background:var(--surface);z-index:6}   /* 휴대폰 상태 표시줄 뒤로 글자가 비치지 않게 */
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;-webkit-tap-highlight-color:transparent;
   padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar));padding-block:20px}
 .app{max-width:400px;margin:0 auto;background:var(--surface);border-radius:28px;border:1px solid var(--line);
@@ -50,6 +52,8 @@ nav svg{width:22px;height:22px}
 button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within,a:focus-visible{outline:2px solid var(--both);outline-offset:2px}
 a{color:var(--both)}
 input[type=text],input[type=search],input[type=date],input[type=time],select{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-height:44px;text-align:left}   /* 아이폰 날짜 칸이 카드 밖으로 넘치지 않게 */
+input::-webkit-date-and-time-value{text-align:left}
 input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .muted{color:var(--muted)}
 
@@ -377,6 +381,8 @@ async function setUser(u){
   }
   if(!db.me.nickname){ show("nick"); $("#nickIn").focus(); }
 }
+// 다른 앱(카톡 등)에 다녀오는 동안 놓친 변경 반영 (상대가 내 코드로 연결한 경우 등)
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S?.cloud) refresh().catch(()=>{}); });
 async function refresh(){
   Object.assign(db, await S.load());
   NAME.me = db.me.nickname || "나"; NAME.you = db.couple.partner || "상대방";
@@ -625,7 +631,7 @@ function settings(){
       ${c.linked ? `<div class="status"><span class="av you">${esc(NAME.you[0])}</span><div><b>${esc(NAME.you)}님과 연결됐어요</b><div class="muted" style="font-size:12px">일정·기념일·사진을 함께 봐요</div></div></div>
         ${confirmLeave ? `<p class="note">연결을 끊으면 내가 만든 '${esc(NAME.me)}' 일정만 가져가고, 함께 일정·기념일·사진은 ${esc(NAME.you)}님에게 남아요.</p>
           <button class="danger solid" id="leaveYes">연결 끊기</button><button class="ghost" id="leaveNo">취소</button>` : `<button class="danger" id="leave">연결 끊기</button>`}`
-      : `<p class="note">상대에게 내 코드를 보내거나, 상대의 코드를 입력하면 두 캘린더가 하나로 합쳐져요.</p>
+      : `<p class="note">둘 중 한 명만 상대 코드를 입력하면 돼요. 입력하는 순간 두 사람 모두 자동으로 연결돼요.</p>
         <div class="code" id="code">${esc(c.code)}</div><button class="ghost" id="copy">내 코드 복사</button>
         <form class="row" id="joinForm"><input type="text" id="joinCode" placeholder="상대 코드 (예: A1B-2C3)" maxlength="7" required autocomplete="off" aria-label="상대 코드"><button class="cta" style="flex:none">연결</button></form>`}</div>
     <div class="card"><b>위젯</b>
