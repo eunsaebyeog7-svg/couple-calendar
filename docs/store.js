@@ -5,7 +5,7 @@
 "use strict";
 const LKEY = "cc.v1";
 const LDEF = {
-  events: [], annivs: [], photos: {}, start: "", nickname: "", colors: {},
+  events: [], annivs: [], photos: {}, start: "", nickname: "", colors: {}, notes: {},
   settings: { wToday: true, wAnniv: true, wPhoto: true, theme: "system", zoom: 1, nAnniv: false, nDaily: false },
   posts: null, blocked: [], reported: [], rules: false,
   shifts: {}, // 근무 이름 → {t: 시작, e: 끝} 시간 (사진으로 추가할 때 자동 입력). ponytail: 이 기기에만 저장, 기기 간 공유가 필요하면 DB 로
@@ -27,7 +27,7 @@ function makeLocal(L, persist, demo) {
     async load() {
       return {
         events: L.events.map((e) => ({ rep: "none", end_d: null, ...e, mine: e.who !== "you" })),
-        annivs: L.annivs, photos: L.photos, start: L.start, colors: L.colors,
+        annivs: L.annivs, photos: L.photos, start: L.start, colors: L.colors, notes: L.notes,
         couple: { code: "DEMO-01", linked: demo, partner: demo ? "서연" : "" },
         me: { id: "me", nickname: nick() },
       };
@@ -44,6 +44,7 @@ function makeLocal(L, persist, demo) {
     async delAnniv(id) { L.annivs = L.annivs.filter((v) => v.id !== id); persist(); },
     async setStart(d) { L.start = d; persist(); },
     async setColor(t, c) { if (c) L.colors[t] = c; else delete L.colors[t]; persist(); },
+    async setNote(d, body) { L.notes[d] = { ...L.notes[d], me: body }; if (!body) delete L.notes[d].me; persist(); },
     async setPhoto(d, dataUrl) { L.photos[d] = dataUrl; if (!persist()) { delete L.photos[d]; throw new Error("full"); } },
     async delPhoto(d) { delete L.photos[d]; persist(); },
     async setNickname(n) { L.nickname = n; persist(); },
@@ -93,11 +94,11 @@ function makeCloud(sb, user, onRemoteChange) {
     if (stopped) return;
     const again = () => { clearTimeout(timer); timer = setTimeout(onRemoteChange, 300); };
     channel = sb.channel("couple-" + cid);
-    for (const table of ["events", "annivs", "photos", "couple_members"])
+    for (const table of ["events", "annivs", "photos", "couple_members", "notes"])
       channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `couple_id=eq.${cid}` }, again);
     channel.on("postgres_changes", { event: "*", schema: "public", table: "couples", filter: `id=eq.${cid}` }, again);
     // 삭제 이벤트에는 couple_id 가 안 실려 와서 필터가 안 맞음 → 필터 없이 받음 (RLS 가 내 커플 것만 보냄)
-    for (const table of ["events", "annivs", "photos"])
+    for (const table of ["events", "annivs", "photos", "notes"])
       channel.on("postgres_changes", { event: "DELETE", schema: "public", table }, again);
     channel.subscribe();
   }
@@ -107,11 +108,12 @@ function makeCloud(sb, user, onRemoteChange) {
     async load() {
       const couple = ok(await sb.rpc("ensure_couple"));
       if (couple.id !== cid) { cid = couple.id; subscribe(); }
-      const [members, events, annivs, photos] = await Promise.all([
+      const [members, events, annivs, photos, notes] = await Promise.all([
         sb.from("couple_members").select("user_id").then(ok),
         sb.from("events").select("*").then(ok),
         sb.from("annivs").select("*").then(ok),
         sb.from("photos").select("d,path").then(ok),
+        sb.from("notes").select("d,owner,body").then(ok),
       ]);
       const ids = members.map((m) => m.user_id);
       const profiles = ok(await sb.from("profiles").select("id,nickname").in("id", ids));
@@ -124,6 +126,7 @@ function makeCloud(sb, user, onRemoteChange) {
           who: e.shared ? "both" : e.owner === user.id ? "me" : "you", mine: e.owner === user.id || e.shared,
         })),
         annivs, start: couple.start || "", colors: couple.colors || {},
+        notes: notes.reduce((m, n) => ((m[n.d] ??= {})[n.owner === user.id ? "me" : "you"] = n.body, m), {}),
         photos: Object.fromEntries(photos.filter((p) => urls[p.path]).map((p) => [p.d, urls[p.path]])),
         couple: { code: couple.code, linked: !!partnerId, partner: partnerId ? nick(partnerId) || "상대방" : "" },
         me: { id: user.id, nickname: nick(user.id) || "" },
@@ -139,6 +142,10 @@ function makeCloud(sb, user, onRemoteChange) {
     async delAnniv(id) { ok(await sb.from("annivs").delete().eq("id", id)); },
     async setStart(d) { ok(await sb.from("couples").update({ start: d || null }).eq("id", cid)); },
     async setColor(t, c) { ok(await sb.rpc("set_color", { p_title: t, p_color: c })); },
+    async setNote(d, body) {
+      if (body) ok(await sb.from("notes").upsert({ couple_id: cid, d, owner: user.id, body }));
+      else ok(await sb.from("notes").delete().eq("d", d).eq("owner", user.id));
+    },
     async setPhoto(d, dataUrl) {
       const old = ok(await sb.from("photos").select("path").eq("d", d).maybeSingle());
       const path = await upload("photos", dataUrl);

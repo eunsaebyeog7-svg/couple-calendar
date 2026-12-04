@@ -87,6 +87,15 @@ assert.deepEqual((await as(U.a, "select colors from couples"))[0].colors, {"모�
 await as(U.c, "select set_color('남의 색','#000000')");
 assert.deepEqual((await as(U.a, "select colors from couples"))[0].colors, {"모닝":"#d9480f"}, "다른 커플 색은 못 바꿈");
 
+// 오늘의 한줄: 각자 한 줄씩, 상대 것은 읽기만, 다른 커플은 못 봄
+await as(U.a, "insert into notes(couple_id,d,body) values (my_couple(),'2026-12-04','바다 좋았다')");
+await as(U.b, "insert into notes(couple_id,d,body) values (my_couple(),'2026-12-04','또 가자')");
+await as(U.b, "update notes set body='남의 한줄 수정' where owner=$1", [U.a]);   // 정책상 0행
+assert.deepEqual((await as(U.a, "select body from notes order by body")).map(r => r.body), ["또 가자", "바다 좋았다"]);
+await fails(as(U.b, "insert into notes(couple_id,d,owner,body) values (my_couple(),'2026-12-05',$1,'가짜')", [U.a]), "row-level security");
+assert.equal((await as(U.c, "select count(*)::int n from notes"))[0].n, 0, "다른 커플 한줄은 못 봄");
+await as(U.a, "delete from notes"); await as(U.b, "delete from notes");
+
 // 연결 끊기: B 는 B 일정만 가져감
 await as(U.b, "select leave_couple()");
 assert.deepEqual((await as(U.b, "select title from events order by title")).map(r => r.title), ["B 하루종일"]);
