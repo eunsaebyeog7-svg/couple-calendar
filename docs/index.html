@@ -137,8 +137,9 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .sw{grid-template-columns:1fr auto;cursor:pointer}
 .parsed small,.sw small{display:block;color:var(--muted);font-size:12px}
 .grp{display:flex;flex-direction:column;gap:6px}
-.tr{display:flex;align-items:center;gap:6px;padding-left:12px}
-.tr input{flex:1;min-width:0;padding:8px}
+.tr{display:flex;align-items:center;gap:6px}
+.tp{display:flex;gap:4px;flex:1;min-width:0}
+.tp select{flex:2;padding:8px 4px;font-size:15px} .tp select[data-h]{flex:3}
 .mini{border:1px solid var(--line);border-radius:12px;padding:10px}
 .mc{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0;border-radius:8px;display:flex;flex-direction:column;align-items:center;min-height:38px}
 button.mc{color:var(--fg);background:var(--me-soft);cursor:pointer}
@@ -268,6 +269,15 @@ const $ = s => document.querySelector(s);
 const visible = e => filter==="all" || e.who===filter || e.who==="both";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const byTime = (a,b) => (a.t||"").localeCompare(b.t||"");
+// 시간 고르기: 폰 기본 시간 창은 1분 단위라 시·분 선택 상자 두 개로 (분은 5분 단위). 빈 시 = 시간 없음
+const r5 = v => { if(!v) return ""; const [h, m] = v.split(":").map(Number); return `${pad(h)}:${pad(Math.min(55, Math.round(m/5)*5))}`; };
+function tpick(key, v, label, off){
+  const [h, mm] = v ? r5(v).split(":").map(Number) : [null, 0];
+  const opt = (val, text, on) => `<option value="${val}" ${on?"selected":""}>${text}</option>`;
+  return `<span class="tp" data-tp="${key}"><select data-h aria-label="${label} 시" ${off?"disabled":""}>${opt("", "--시", h===null)}${Array.from({length:24}, (_,i) => opt(pad(i), `${i<12?"오전":"오후"} ${i%12||12}시`, i===h)).join("")}</select>`
+    + `<select data-m aria-label="${label} 분" ${off?"disabled":""}>${Array.from({length:12}, (_,i) => opt(pad(i*5), pad(i*5), i*5===mm)).join("")}</select></span>`;
+}
+const tget = el => { const h = el.querySelector("[data-h]").value; return h ? `${h}:${el.querySelector("[data-m]").value}` : ""; };
 const tl = e => e.t ? (e.end_t ? `${e.t}~${e.end_t}` : e.t) : "종일";
 const REP = {none:"반복 안 함", weekly:"매주", monthly:"매달", yearly:"매년"};
 
@@ -434,8 +444,8 @@ function evForm(){
   const f = form;
   return `<form class="form" id="evForm">
     <input type="text" id="evTitle" placeholder="무슨 일정인가요?" required maxlength="60" autocomplete="off" value="${esc(f.title)}">
-    <div class="row"><input type="time" step="300" id="evTime" value="${f.t || "09:00"}" ${f.allDay?"disabled":""} aria-label="시작 시간"><span style="flex:none;align-self:center">~</span><input type="time" step="300" id="evEndT" value="${f.end_t || ""}" ${f.allDay?"disabled":""} aria-label="끝나는 시간 (선택)">
-      <label class="inline"><input type="checkbox" id="evAllDay" ${f.allDay?"checked":""}>하루 종일</label></div>
+    <div class="tr">${tpick("evT", f.t || "09:00", "시작", f.allDay)}<span>~</span>${tpick("evE", f.end_t || "", "끝", f.allDay)}</div>
+    <label class="inline"><input type="checkbox" id="evAllDay" ${f.allDay?"checked":""}>하루 종일</label>
     <div class="row"><label class="inline" style="flex:none">끝나는 날</label><input type="date" id="evEnd" value="${f.end_d||""}" min="${f.d}" aria-label="끝나는 날 (여러 날 일정)"></div>
     <select id="evRep" aria-label="반복">${Object.entries(REP).map(([v,l]) => `<option value="${v}" ${f.rep===v?"selected":""}>${l}</option>`).join("")}</select>
     <div class="seg" style="grid-template-columns:1fr 1fr">${[[false,NAME.me],[true,"함께"]].map(([v,l]) => `<button type="button" data-shared="${v}" aria-pressed="${f.shared===v}">${esc(l)}</button>`).join("")}</div>
@@ -500,7 +510,7 @@ function prepUp(){
   const mem = s => typeof s==="string" ? {t:s, e:""} : s;  // 예전 버전은 시작 시간만 저장
   const ds = up.rows.flatMap(r => [r.d, r.end_d||r.d]).sort();
   Object.assign(up, { groups, gOf, off:new Set(), from:ds[0], to:ds.at(-1),
-    times:Object.fromEntries(groups.filter(g => g.same).map(g => [g.title, g.t ? {t:g.t, e:g.e} : mem(L.shifts[g.title]) || {t:"", e:""}])) });
+    times:Object.fromEntries(groups.filter(g => g.same).map(g => [g.title, (({t, e}) => ({t:r5(t), e:r5(e)}))(g.t ? {t:g.t, e:g.e} : mem(L.shifts[g.title]) || {t:"", e:""})])) });
 }
 function upDone(){
   const n = up.rows.length - up.off.size, mine = db.events.filter(e => e.imported && e.who==="me" && e.d>=up.from && e.d<=up.to).length;
@@ -514,7 +524,7 @@ function upDone(){
     <p style="margin:0;font-weight:700">${up.rows.length}개 일정을 찾았어요</p>
     <div class="parsed">${up.groups.map((g,gi) => { const on = g.idx.filter(i => !up.off.has(i)).length; return `<div class="grp">
       <label><input type="checkbox" data-grp="${gi}" ${on?"checked":""}><span>${esc(g.title)}<small>${g.idx.length===1 ? kdate(up.rows[g.idx[0]].d) : `${on}일`}${g.same ? "" : " · 사진에 적힌 시간"}</small></span></label>
-      ${g.same ? `<div class="tr"><input type="time" step="300" data-gt="${gi}" value="${up.times[g.title].t}" aria-label="${esc(g.title)} 시작 시간"><span>~</span><input type="time" step="300" data-ge="${gi}" value="${up.times[g.title].e}" aria-label="${esc(g.title)} 끝나는 시간"></div>` : ""}</div>`; }).join("")}</div>
+      ${g.same ? `<div class="tr">${tpick("t"+gi, up.times[g.title].t, esc(g.title)+" 시작")}<span>~</span>${tpick("e"+gi, up.times[g.title].e, esc(g.title)+" 끝")}</div>` : ""}</div>`; }).join("")}</div>
     <p class="note">근무 시간을 적어 두면 다음 근무표부터 자동으로 들어가요. 비워 두면 하루 종일, 끝나는 시간이 더 이르면 다음 날까지예요.</p>
     <div class="mini"><div class="grid">${"일월화수목금토".split("").map(w => `<span class="wd">${w}</span>`).join("")}${c}</div></div>
     <p class="note">잘못 읽은 날은 달력에서 눌러 빼세요.${mine ? ` 이 기간에 사진으로 넣었던 예전 일정 ${mine}개는 새 것으로 바뀌어요.` : ""}</p>
@@ -730,7 +740,7 @@ document.addEventListener("submit", async e => {
   const f = e.target;
   if(f.id==="evForm"){
     const allDay = $("#evAllDay").checked, end = $("#evEnd").value;
-    const ev = { d:form.d, end_d: end && end > form.d ? end : null, t: allDay ? "" : $("#evTime").value, end_t: allDay ? "" : $("#evEndT").value, title:$("#evTitle").value.trim(), rep:$("#evRep").value, shared:form.shared };
+    const ev = { d:form.d, end_d: end && end > form.d ? end : null, t: allDay ? "" : tget($('[data-tp="evT"]')), end_t: allDay ? "" : tget($('[data-tp="evE"]')), title:$("#evTitle").value.trim(), rep:$("#evRep").value, shared:form.shared };
     if(!ev.title) return;
     const id = form.id;
     if(await act(async () => { id ? await S.updateEvent(id, ev) : await S.addEvent(ev); form=null; await refresh(); }, id ? "일정을 고쳤어요" : "일정을 추가했어요")) return;
@@ -775,12 +785,12 @@ document.addEventListener("input", e => {
 document.addEventListener("change", async e => {
   const t = e.target;
   if(t.dataset.grp){ up.groups[+t.dataset.grp].idx.forEach(i => t.checked ? up.off.delete(i) : up.off.add(i)); return upload(); }
-  if(t.dataset.gt){ up.times[up.groups[+t.dataset.gt].title].t = t.value; return; }
-  if(t.dataset.ge){ up.times[up.groups[+t.dataset.ge].title].e = t.value; return; }
+  const tp = t.closest("[data-tp]")?.dataset.tp;
+  if(/^[te]\d+$/.test(tp||"")){ up.times[up.groups[+tp.slice(1)].title][tp[0]] = tget(t.parentNode); return; }
   if(["file","cam"].includes(t.id) && t.files[0]){ up.img = await shrink(t.files[0], 1600); up.state="idle"; up.sample=false; upload(); }
   else if(t.id==="phFile" && t.files[0]){ const img = await shrink(t.files[0]); await act(async () => { await S.setPhoto(sel, img); await refresh(); }, "오늘의 우리 사진을 남겼어요"); }
   else if(t.id==="pImg" && t.files[0]){ wr.img = await shrink(t.files[0]); community(); }
-  else if(t.id==="evAllDay"){ form.allDay = t.checked; $("#evTime").disabled = $("#evEndT").disabled = t.checked; }
+  else if(t.id==="evAllDay"){ form.allDay = t.checked; document.querySelectorAll(".tp select").forEach(x => x.disabled = t.checked); }
   else if(t.id==="start"){ const v = t.value; await act(async () => { await S.setStart(v); await refresh(); }); }
   else if(t.dataset.set){
     const k = t.dataset.set;
