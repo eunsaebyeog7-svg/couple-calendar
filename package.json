@@ -6,7 +6,7 @@
     "sync": "npm run vendor && cap sync",
     "android": "npm run sync && cap open android",
     "ios": "npm run sync && cap open ios",
-    "test": "node supabase/test-schema.mjs"
+    "test": "node supabase/test-schema.mjs && node --no-warnings supabase/test-webpush.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

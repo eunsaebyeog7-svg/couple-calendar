@@ -19,6 +19,7 @@
 | 둘만의 채팅 | 연결한 두 사람만: 실시간 메시지, 사진, 수정·삭제, 이전 대화 보기, 새 메시지 표시 |
 | 홈 화면 위젯 (안드로이드) | 오늘 일정, 기념일 D-day (설정에서 켜고 끄기) |
 | 알림 (앱) | 기념일 하루 전 오전 9시, 일정 있는 날 오전 8시 |
+| 채팅 알림 (웹 푸시) | 사파리 '홈 화면에 추가'로 설치한 앱(iOS 16.4 이상)이나 크롬에서, 설정 > 알림 > 채팅 알림 켜기. 앱이 꺼져 있어도 옴 |
 | 화면 | 밝게/어둡게/기기 설정, 글자 크기 3단계 |
 | 회원 탈퇴 | 앱 안에서 즉시 삭제, Apple 토큰 철회, 사진 파일 삭제 |
 
@@ -35,6 +36,7 @@ supabase/
   schema.sql              DB 전체 (테이블, 접근 권한, 커플 연결 함수, 저장소)
   test-schema.mjs         schema.sql 동작 확인 (npm test)
   functions/parse-schedule  사진 → 일정 (Claude)
+  functions/notify          채팅 알림 보내기 (웹 푸시). 개인키는 비밀값 VAPID_JWK_B64, 공개키는 docs/config.js
   functions/delete-account  회원 탈퇴 (Apple 토큰 철회 + 사진 삭제 + 계정 삭제)
 android/  ios/            Capacitor 네이티브 프로젝트 (안드로이드 홈 화면 위젯: TodayWidget.java)
 assets/                   앱 아이콘·시작 화면 원본 (node assets/make.mjs && npx capacitor-assets generate)
@@ -55,6 +57,7 @@ STORE.md                  스토어 제출 안내 (설명 문구, 개인정보 �
    npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...        # https://console.anthropic.com 에서 발급
    npx supabase functions deploy parse-schedule
    npx supabase functions deploy delete-account
+   npx supabase functions deploy notify                         # 채팅 알림. 비밀값 VAPID_JWK_B64, VAPID_SUBJECT 필요
    ```
    사진 한 장 분석 비용은 대략 50~100원 정도로 예상해요 (Claude Opus 5.5 기준, 사진과 일정 수에 따라 다름 — 실제 사용량은 Anthropic 콘솔에서 확인). Anthropic 콘솔에서 월 사용 한도를 걸어 두세요.
    사진 분석 요청이 안전 분류기에 걸리면 서버가 자동으로 다른 모델로 한 번 더 시도해요(`fallbacks: "default"`).
