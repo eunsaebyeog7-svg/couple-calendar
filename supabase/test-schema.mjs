@@ -18,7 +18,6 @@ await db.exec(`
   grant usage on schema public, auth, storage to anon, authenticated;
   grant execute on function auth.uid() to authenticated;
   grant all on storage.objects to authenticated;
-  alter default privileges in schema public grant all on tables to anon, authenticated;
 `);
 await db.exec(fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
 
