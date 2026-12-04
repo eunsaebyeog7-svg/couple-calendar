@@ -136,6 +136,13 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .parsed label,.sw{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
 .sw{grid-template-columns:1fr auto;cursor:pointer}
 .parsed small,.sw small{display:block;color:var(--muted);font-size:12px}
+.grp{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.grp input[type=time]{width:auto;padding:8px}
+.mini{border:1px solid var(--line);border-radius:12px;padding:10px}
+.mc{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 0;border-radius:8px;display:flex;flex-direction:column;align-items:center;min-height:38px}
+button.mc{color:var(--fg);background:var(--me-soft);cursor:pointer}
+button.mc small{font-size:10px;max-width:100%;overflow:hidden;white-space:nowrap}
+button.mc[aria-pressed=false]{background:none;color:var(--muted);text-decoration:line-through}
 .note{font-size:12px;color:var(--muted);line-height:1.6;background:var(--bg);border-radius:12px;padding:10px 12px;margin:0}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--both);border-radius:50%;animation:s .8s linear infinite;margin:auto}
 @keyframes s{to{transform:rotate(1turn)}}
@@ -469,10 +476,7 @@ function upload(){
   let body = "";
   if(up.state==="idle") body = `<button class="cta" id="go" ${up.img?"":"disabled"}>일정 읽어오기</button>`;
   if(up.state==="busy") body = `<div class="spin" role="status" aria-label="분석 중"></div><p class="note" style="text-align:center">사진에서 날짜와 일정을 찾고 있어요…</p>`;
-  if(up.state==="done") body = up.rows.length ? `
-    <p style="margin:0;font-weight:700">${up.rows.length}개 일정을 찾았어요. 추가할 것만 골라 주세요.</p>
-    <div class="parsed">${up.rows.map((r,i) => `<label><input type="checkbox" id="r${i}" checked><span>${esc(r.title)}<small>${kdate(r.d)}${r.end_d?` ~ ${kdate(r.end_d)}`:""} · ${r.t||"하루 종일"}</small></span></label>`).join("")}</div>
-    <button class="cta" id="add">내 캘린더에 추가</button>`
+  if(up.state==="done") body = up.rows.length ? upDone()
     : `<div class="empty">사진에서 일정을 찾지 못했어요. 더 밝고 반듯하게 찍어 다시 올려 주세요.</div><button class="ghost" id="retry">다른 사진 고르기</button>`;
   $("#view").innerHTML = `
     <div class="status"><span class="av me">${esc(NAME.me[0])}</span><div><b>${esc(NAME.me)}님의 일정만 추가돼요</b><div class="muted" style="font-size:12px">${esc(NAME.you)}의 일정은 ${esc(NAME.you)}님이 자기 계정에서 올려요</div></div></div>
@@ -484,6 +488,34 @@ function upload(){
     ${up.img?"":`<button class="sample" id="sample">예시 사진으로 해보기</button>`}
     ${body}
     <p class="note">사진은 일정을 읽는 데만 쓰고 저장하지 않아요. 읽은 결과는 추가하기 전에 직접 확인할 수 있어요.${S.cloud ? " 사진 분석은 Anthropic의 AI(Claude)가 처리해요." : " (지금은 예시 결과가 나와요)"}</p>`;
+}
+
+// 읽은 일정을 이름별로 묶음. 같은 이름이 모두 같은 시간(또는 시간 없음)이면 시간을 한 번에 정함 — 근무표의 '모닝'은 처음 한 번만 적으면 기억
+function prepUp(){
+  const groups = [], gOf = [];
+  up.rows.forEach((r,i) => { let g = groups.findIndex(x => x.title===r.title); if(g<0) g = groups.push({title:r.title, idx:[]})-1; groups[g].idx.push(i); gOf[i] = g; });
+  for(const g of groups){ const ts = new Set(g.idx.map(i => up.rows[i].t||"")); g.same = ts.size===1; g.t = g.same ? [...ts][0] : ""; }
+  const ds = up.rows.flatMap(r => [r.d, r.end_d||r.d]).sort();
+  Object.assign(up, { groups, gOf, off:new Set(), from:ds[0], to:ds.at(-1),
+    times:Object.fromEntries(groups.filter(g => g.same).map(g => [g.title, g.t || L.shifts[g.title] || ""])) });
+}
+function upDone(){
+  const n = up.rows.length - up.off.size, mine = db.events.filter(e => e.imported && e.who==="me" && e.d>=up.from && e.d<=up.to).length;
+  // 읽은 기간만 주 단위로 이어 그린 작은 달력 (달이 바뀌는 날은 '12/1'처럼)
+  let c = "";
+  for(let k = addDays(up.from, -toD(up.from).getDay()); k <= up.to || toD(k).getDay(); k = addDays(k, 1)){
+    const ix = up.rows.flatMap((r,i) => r.d===k ? [i] : []), dd = +k.slice(8), lab = dd===1 || k===up.from ? `${+k.slice(5,7)}/${dd}` : dd;
+    c += ix.length ? `<button class="mc" data-mc="${k}" aria-pressed="${!ix.every(i => up.off.has(i))}" aria-label="${kdate(k)} ${esc(up.rows[ix[0]].title)}">${lab}<small>${esc(up.rows[ix[0]].title.slice(0,2))}${ix.length>1?"+":""}</small></button>` : `<span class="mc">${lab}</span>`;
+  }
+  return `
+    <p style="margin:0;font-weight:700">${up.rows.length}개 일정을 찾았어요</p>
+    <div class="parsed">${up.groups.map((g,gi) => { const on = g.idx.filter(i => !up.off.has(i)).length; return `<div class="grp">
+      <label><input type="checkbox" data-grp="${gi}" ${on?"checked":""}><span>${esc(g.title)}<small>${g.idx.length===1 ? kdate(up.rows[g.idx[0]].d) : `${on}일`}${g.same ? "" : " · 사진에 적힌 시간"}</small></span></label>
+      ${g.same ? `<input type="time" data-gt="${gi}" value="${up.times[g.title]}" aria-label="${esc(g.title)} 시작 시간">` : ""}</div>`; }).join("")}</div>
+    <p class="note">시간을 적어 두면 다음 근무표부터 자동으로 들어가요. 비워 두면 하루 종일이에요.</p>
+    <div class="mini"><div class="grid">${"일월화수목금토".split("").map(w => `<span class="wd">${w}</span>`).join("")}${c}</div></div>
+    <p class="note">잘못 읽은 날은 달력에서 눌러 빼세요.${mine ? ` 이 기간에 사진으로 넣었던 예전 일정 ${mine}개는 새 것으로 바뀌어요.` : ""}</p>
+    <button class="cta" id="add">${n}개 모두 추가</button>`;
 }
 
 /* ---------- 화면: 기념일 ---------- */
@@ -641,13 +673,17 @@ document.addEventListener("click", async e => {
     try{
       const rows = S.cloud ? await S.parse(up.img, TODAY) : null;
       if(!rows) await new Promise(r => setTimeout(r, 1200));
-      up.rows = rows || SAMPLE_PARSE.map(r => ({...r})); up.state="done";
+      up.rows = rows || SAMPLE_PARSE.map(r => ({...r})); up.state="done"; prepUp();
     }catch(err){ console.warn(err); up.state="idle"; toast("사진을 읽지 못했어요. 잠시 후 다시 시도해 주세요."); }
     if(tab==="up") upload();
   }
+  else if(d.mc){ const ix = up.rows.flatMap((r,i) => r.d===d.mc ? [i] : []), on = ix.some(i => up.off.has(i)); ix.forEach(i => on ? up.off.delete(i) : up.off.add(i)); upload(); }
   else if(b.id==="add"){
-    const picked = up.rows.filter((r,i) => $("#r"+i).checked);
-    const ok = await act(async () => { for(const r of picked) await S.addEvent({ d:r.d, end_d:r.end_d||null, t:r.t||"", title:r.title, rep:"none", shared:false }); await refresh(); }, `${picked.length}개 일정을 추가했어요`);
+    const picked = up.rows.flatMap((r,i) => { const g = up.groups[up.gOf[i]]; return up.off.has(i) ? [] : [{...r, t: g.same ? up.times[g.title] || "" : r.t || ""}]; });
+    if(!picked.length) return toast("추가할 일정을 골라 주세요.");
+    for(const g of up.groups) if(g.same && !g.t){ if(up.times[g.title]) L.shifts[g.title] = up.times[g.title]; else delete L.shifts[g.title]; }
+    persist();
+    const ok = await act(async () => { await S.importEvents(picked, up.from, up.to); await refresh(); }, `${picked.length}개 일정을 추가했어요`);
     if(!ok) return;
     up={img:null,state:"idle",rows:[],sample:false};
     if(picked[0]){ sel=picked[0].d; ym=[+sel.slice(0,4), +sel.slice(5,7)-1]; }
@@ -735,6 +771,8 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   const t = e.target;
+  if(t.dataset.grp){ up.groups[+t.dataset.grp].idx.forEach(i => t.checked ? up.off.delete(i) : up.off.add(i)); return upload(); }
+  if(t.dataset.gt){ up.times[up.groups[+t.dataset.gt].title] = t.value; return; }
   if(["file","cam"].includes(t.id) && t.files[0]){ up.img = await shrink(t.files[0], 1600); up.state="idle"; up.sample=false; upload(); }
   else if(t.id==="phFile" && t.files[0]){ const img = await shrink(t.files[0]); await act(async () => { await S.setPhoto(sel, img); await refresh(); }, "오늘의 우리 사진을 남겼어요"); }
   else if(t.id==="pImg" && t.files[0]){ wr.img = await shrink(t.files[0]); community(); }

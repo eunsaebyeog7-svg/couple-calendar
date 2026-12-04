@@ -65,6 +65,17 @@ assert.equal((await as(U.a, "select count(*)::int n from events where title='A �
 await as(U.a, "insert into events(couple_id,d,title,shared) values (my_couple(),'2026-11-22','함께 여행',true)");
 await as(U.a, "insert into annivs(couple_id,name,d) values (my_couple(),'처음 만난 날','2025-01-01')");
 
+// 사진 일정: 같은 기간을 다시 올리면 예전 사진 일정만 바뀜 (직접 넣은 일정·상대 일정은 그대로)
+const imp = (u, from, to, rows) => as(u, "select import_events($1,$2,$3)", [from, to, JSON.stringify(rows)]);
+await imp(U.a, "2026-12-01", "2026-12-31", [{d:"2026-12-01",end_d:"",t:"",title:"모닝"},{d:"2026-12-02",end_d:"",t:"07:00",title:"스윙"}]);
+await as(U.a, "insert into events(couple_id,d,title) values (my_couple(),'2026-12-03','A 직접')");
+await imp(U.a, "2026-12-01", "2026-12-31", [{d:"2026-12-05",end_d:"",t:"07:00",title:"모닝"}]);
+assert.deepEqual((await as(U.a, "select title, to_char(d,'MM-DD') d, t::text t from events where d >= '2026-12-01' order by d")),
+  [{title:"A 직접",d:"12-03",t:null},{title:"모닝",d:"12-05",t:"07:00:00"}], "다시 올리면 사진 일정만 교체");
+await imp(U.b, "2026-12-01", "2026-12-31", []);
+assert.equal((await as(U.a, "select count(*)::int n from events where d >= '2026-12-01'"))[0].n, 2, "상대 사진 일정은 못 지움");
+await as(U.a, "delete from events where d >= '2026-12-01'");
+
 // 연결 끊기: B 는 B 일정만 가져감
 await as(U.b, "select leave_couple()");
 assert.deepEqual((await as(U.b, "select title from events order by title")).map(r => r.title), ["B 하루종일"]);
