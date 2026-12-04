@@ -93,13 +93,17 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .wd{font-size:11px;color:var(--muted);padding:4px 0;letter-spacing:.04em}
 .wd:first-child{color:var(--you)}
-.day{background:none;border:0;color:var(--fg);font:inherit;font-size:14px;aspect-ratio:1/1.1;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;gap:3px;font-variant-numeric:tabular-nums;position:relative}
+.day{background:none;border:0;color:var(--fg);font:inherit;font-size:14px;min-height:76px;min-width:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:5px 1px 3px;gap:3px;font-variant-numeric:tabular-nums;position:relative}
 .day.out{visibility:hidden}
 .day.sel{background:var(--both-soft)}
 .day.today span:first-child{background:var(--fg);color:var(--surface);border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
 .day.free::after{content:"";position:absolute;inset:3px;border:1.5px dashed var(--free);border-radius:10px;pointer-events:none}
-.dots{display:flex;gap:3px;height:8px}
-.day .pth{width:16px;height:16px;object-fit:cover;border-radius:4px}
+.day>span:first-child{align-self:center}
+.bars{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bar{font-style:normal;font-size:10px;line-height:15px;color:#fff;border-radius:4px;padding:0 2px;white-space:nowrap;overflow:hidden;text-align:left}
+.bar.me{border-left:3px solid var(--me)} .bar.you{border-left:3px solid var(--you)} .bar.both{border-left:3px solid var(--both)} .bar.an{background:var(--anniv);color:#1b1b1b}
+.more{font-style:normal;font-size:10px;color:var(--muted);line-height:12px}
+.day .pth{position:absolute;top:3px;right:3px;width:14px;height:14px;object-fit:cover;border-radius:4px}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend .fb{width:12px;height:12px;border:1.5px dashed var(--free);border-radius:4px}
@@ -297,6 +301,22 @@ function on(e, k){
   }
   return false;
 }
+// 일정 종류(제목)마다 같은 색: 모닝·스윙·야간처럼 근무가 한눈에 구분되게. 흰 글자가 잘 보이는 진한 색만
+// 제목 해시로 정한 색을 쓰되 겹치면 다음 빈 색으로. 자주 나오는 종류부터 정해서 근무 색은 거의 안 바뀜
+// ponytail: 종류가 10개를 넘으면 색이 다시 겹침. 종류별 색 직접 고르기가 필요하면 그때 추가
+const PAL = ["#c92a2a","#1864ab","#2b8a3e","#d9480f","#6741d9","#0b7285","#a61e4d","#862e9c","#364fc7","#8d5524"];
+const hsh = t => { let h = 0; for(const c of t) h = (h*31 + c.codePointAt(0)) | 0; return Math.abs(h) % PAL.length; };
+let TINT = {};
+function tints(){
+  const n = {}; for(const e of db.events){ const t = e.title.trim(); n[t] = (n[t]||0) + 1; }
+  const used = new Set(); TINT = {};
+  for(const t of Object.keys(n).sort((a,b) => n[b]-n[a] || a.localeCompare(b))){
+    if(used.size === PAL.length) used.clear();
+    let i = hsh(t); while(used.has(i)) i = (i+1) % PAL.length;
+    used.add(i); TINT[t] = PAL[i];
+  }
+}
+const tint = t => TINT[t.trim()] || PAL[hsh(t.trim())];
 const eventsOn = (k, all) => db.events.filter(e => on(e,k) && (all || visible(e))).sort(byTime);
 // 다음 60일 안에서 둘 다 일정 없는 첫 주말
 function freeWeekend(){
@@ -459,15 +479,16 @@ function evForm(){
     <div class="row"><button type="button" class="ghost" id="evCancel">취소</button>${f.id ? `<button type="button" class="ghost" id="evDel" style="color:var(--danger)">삭제</button>` : ""}<button type="submit" class="cta">저장</button></div></form>`;
 }
 function cal(){
+  tints();
   const [y,m] = ym, first = new Date(y,m,1).getDay(), daysIn = new Date(y,m+1,0).getDate();
   let cells = "";
   for(let i=0;i<first;i++) cells += `<span class="day out"></span>`;
   for(let d=1; d<=daysIn; d++){
     const k = key(y,m,d), es = eventsOn(k);
-    const whos = [...new Set(es.map(e => e.who))]; if(annivOn(k).length) whos.push("anniv");
+    const bars = [...annivOn(k).map(a => `<i class="bar an">${esc(a.name)}</i>`), ...es.map(e => `<i class="bar ${e.who}" style="background:${tint(e.title)}">${esc(e.title)}</i>`)];
     const free = !eventsOn(k,true).length;
     cells += `<button class="day${k===sel?" sel":""}${k===TODAY?" today":""}${free?" free":""}" data-d="${k}" aria-label="${m+1}월 ${d}일 일정 ${es.length}개">
-      <span>${d}</span><span class="dots">${whos.map(w => `<i class="dot" style="background:var(--${w})"></i>`).join("")}</span>${db.photos[k] ? `<img class="pth" src="${db.photos[k]}" alt="">` : ""}</button>`;
+      <span>${d}</span>${db.photos[k] ? `<img class="pth" src="${db.photos[k]}" alt="">` : ""}<span class="bars">${bars.slice(0,3).join("")}${bars.length>3 ? `<i class="more">+${bars.length-3}</i>` : ""}</span></button>`;
   }
   const list = eventsOn(sel), an = annivOn(sel), ph = db.photos[sel];
   const sub = e => [e.end_d ? `~${kdate(e.end_d)}` : "", e.rep && e.rep!=="none" ? REP[e.rep] : ""].filter(Boolean).join(" · ");
@@ -476,7 +497,7 @@ function cal(){
     <div class="chips">${[["all","모두"],["me",NAME.me],["you",NAME.you]].map(([v,l]) =>
       `<button class="chip" data-f="${v}" aria-pressed="${filter===v}">${v!=="all"?`<i class="dot" style="background:var(--${v})"></i>`:""}${esc(l)}</button>`).join("")}</div>
     <div class="grid">${"일월화수목금토".split("").map(w => `<span class="wd">${w}</span>`).join("")}${cells}</div>
-    <div class="legend"><span><i class="dot" style="background:var(--me)"></i>${esc(NAME.me)}</span><span><i class="dot" style="background:var(--you)"></i>${esc(NAME.you)}</span><span><i class="dot" style="background:var(--both)"></i>함께</span><span><i class="dot" style="background:var(--anniv)"></i>기념일</span><span><i class="fb"></i>둘 다 비는 날</span></div>
+    <div class="legend"><span>막대 왼쪽 줄:</span><span><i class="dot" style="background:var(--me)"></i>${esc(NAME.me)}</span><span><i class="dot" style="background:var(--you)"></i>${esc(NAME.you)}</span><span><i class="dot" style="background:var(--both)"></i>함께</span><span><i class="dot" style="background:var(--anniv)"></i>기념일</span><span><i class="fb"></i>둘 다 비는 날</span></div>
     <div class="list"><h2>${kdate(sel)}${sel===TODAY?" · 오늘":""}<button class="small" id="addEv">+ 일정</button></h2>
       ${form ? evForm() : ""}
       ${an.map(a => `<div class="ev anniv"><span class="dd">${dlabel(a.dday)}</span><span>${esc(a.name)}</span><span class="who anniv">기념일</span><span></span></div>`).join("")}
