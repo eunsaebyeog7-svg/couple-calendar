@@ -434,7 +434,7 @@ function evForm(){
   const f = form;
   return `<form class="form" id="evForm">
     <input type="text" id="evTitle" placeholder="무슨 일정인가요?" required maxlength="60" autocomplete="off" value="${esc(f.title)}">
-    <div class="row"><input type="time" id="evTime" value="${f.t || "09:00"}" ${f.allDay?"disabled":""} aria-label="시작 시간"><span style="flex:none;align-self:center">~</span><input type="time" id="evEndT" value="${f.end_t || ""}" ${f.allDay?"disabled":""} aria-label="끝나는 시간 (선택)">
+    <div class="row"><input type="time" step="300" id="evTime" value="${f.t || "09:00"}" ${f.allDay?"disabled":""} aria-label="시작 시간"><span style="flex:none;align-self:center">~</span><input type="time" step="300" id="evEndT" value="${f.end_t || ""}" ${f.allDay?"disabled":""} aria-label="끝나는 시간 (선택)">
       <label class="inline"><input type="checkbox" id="evAllDay" ${f.allDay?"checked":""}>하루 종일</label></div>
     <div class="row"><label class="inline" style="flex:none">끝나는 날</label><input type="date" id="evEnd" value="${f.end_d||""}" min="${f.d}" aria-label="끝나는 날 (여러 날 일정)"></div>
     <select id="evRep" aria-label="반복">${Object.entries(REP).map(([v,l]) => `<option value="${v}" ${f.rep===v?"selected":""}>${l}</option>`).join("")}</select>
@@ -514,7 +514,7 @@ function upDone(){
     <p style="margin:0;font-weight:700">${up.rows.length}개 일정을 찾았어요</p>
     <div class="parsed">${up.groups.map((g,gi) => { const on = g.idx.filter(i => !up.off.has(i)).length; return `<div class="grp">
       <label><input type="checkbox" data-grp="${gi}" ${on?"checked":""}><span>${esc(g.title)}<small>${g.idx.length===1 ? kdate(up.rows[g.idx[0]].d) : `${on}일`}${g.same ? "" : " · 사진에 적힌 시간"}</small></span></label>
-      ${g.same ? `<div class="tr"><input type="time" data-gt="${gi}" value="${up.times[g.title].t}" aria-label="${esc(g.title)} 시작 시간"><span>~</span><input type="time" data-ge="${gi}" value="${up.times[g.title].e}" aria-label="${esc(g.title)} 끝나는 시간"></div>` : ""}</div>`; }).join("")}</div>
+      ${g.same ? `<div class="tr"><input type="time" step="300" data-gt="${gi}" value="${up.times[g.title].t}" aria-label="${esc(g.title)} 시작 시간"><span>~</span><input type="time" step="300" data-ge="${gi}" value="${up.times[g.title].e}" aria-label="${esc(g.title)} 끝나는 시간"></div>` : ""}</div>`; }).join("")}</div>
     <p class="note">근무 시간을 적어 두면 다음 근무표부터 자동으로 들어가요. 비워 두면 하루 종일, 끝나는 시간이 더 이르면 다음 날까지예요.</p>
     <div class="mini"><div class="grid">${"일월화수목금토".split("").map(w => `<span class="wd">${w}</span>`).join("")}${c}</div></div>
     <p class="note">잘못 읽은 날은 달력에서 눌러 빼세요.${mine ? ` 이 기간에 사진으로 넣었던 예전 일정 ${mine}개는 새 것으로 바뀌어요.` : ""}</p>
