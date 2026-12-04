@@ -96,7 +96,23 @@ await fails(as(U.b, "insert into notes(couple_id,d,owner,body) values (my_couple
 assert.equal((await as(U.c, "select count(*)::int n from notes"))[0].n, 0, "다른 커플 한줄은 못 봄");
 await as(U.a, "delete from notes"); await as(U.b, "delete from notes");
 
+// 채팅: 둘만 보고, 남의 이름으로 못 보내고, 고치기·지우기는 안 됨
+await as(U.a, "insert into messages(couple_id,body) values (my_couple(),'퇴근했어?')");
+await as(U.b, "insert into messages(couple_id,body) values (my_couple(),'지금 가는 중')");
+assert.deepEqual((await as(U.b, "select body, sender from messages order by id")), [{body:"퇴근했어?",sender:U.a},{body:"지금 가는 중",sender:U.b}]);
+await fails(as(U.b, "insert into messages(couple_id,sender,body) values (my_couple(),$1,'가짜')", [U.a]), "row-level security");
+await fails(as(U.c, "insert into messages(couple_id,body) values ($1,'침입')", [ca.id]), "row-level security");
+assert.equal((await as(U.c, "select count(*)::int n from messages"))[0].n, 0, "다른 커플 채팅은 못 봄");
+await fails(as(U.b, "update messages set body='고침'"), "permission denied"); await fails(as(U.b, "delete from messages"), "permission denied");
+assert.equal((await as(U.a, "select count(*)::int n from messages where body in ('퇴근했어?','지금 가는 중')"))[0].n, 2);
+
 // 연결 끊기: B 는 B 일정만 가져감
+await as(U.b, "select leave_couple()");
+// 끊고 나간 사람은 예전 채팅을 못 보고, 새 사람과 연결되면 그 공간의 예전 채팅은 비워짐
+assert.equal((await as(U.b, "select count(*)::int n from messages"))[0].n, 0);
+await as(U.c, "insert into messages(couple_id,body) values (my_couple(),'예전 상대와 한 말')");
+await as(U.b, "select join_couple($1)", [cc.code]);
+assert.equal((await as(U.b, "select count(*)::int n from messages"))[0].n, 0, "새 상대는 예전 채팅을 못 봄");
 await as(U.b, "select leave_couple()");
 assert.deepEqual((await as(U.b, "select title from events order by title")).map(r => r.title), ["B 하루종일"]);
 assert.deepEqual((await as(U.a, "select title from events order by title")).map(r => r.title), ["A 회의", "함께 여행"]);
