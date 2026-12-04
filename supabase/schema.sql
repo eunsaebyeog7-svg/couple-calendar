@@ -67,6 +67,13 @@ create table public.photos (
   owner uuid not null default auth.uid() references auth.users on delete cascade,
   primary key (couple_id, d)
 );
+create table public.notes (                       -- 오늘의 한줄: 날짜마다 한 사람에 한 줄
+  couple_id uuid not null references public.couples on delete cascade,
+  d date not null,
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  body text not null check (char_length(body) between 1 and 100),
+  primary key (couple_id, d, owner)
+);
 
 alter table public.profiles       enable row level security;
 alter table public.couples        enable row level security;
@@ -74,6 +81,7 @@ alter table public.couple_members enable row level security;
 alter table public.events         enable row level security;
 alter table public.annivs         enable row level security;
 alter table public.photos         enable row level security;
+alter table public.notes          enable row level security;
 
 create policy "read profiles" on public.profiles for select to authenticated using (true);
 create policy "own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
@@ -105,6 +113,10 @@ create policy "add photos" on public.photos for insert to authenticated
 create policy "replace photos" on public.photos for update to authenticated
   using (couple_id = public.my_couple()) with check (couple_id = public.my_couple() and owner = auth.uid());
 create policy "delete photos" on public.photos for delete to authenticated using (couple_id = public.my_couple());
+
+create policy "read notes" on public.notes for select to authenticated using (couple_id = public.my_couple());
+create policy "own notes" on public.notes for all to authenticated
+  using (couple_id = public.my_couple() and owner = auth.uid()) with check (couple_id = public.my_couple() and owner = auth.uid());
 
 -- 새 커플 공간 (코드가 겹치면 다시 뽑기)
 create function public.new_couple() returns public.couples
@@ -148,6 +160,7 @@ begin
   if old is not null then
     update public.events set couple_id = target.id where couple_id = old;
     update public.annivs set couple_id = target.id where couple_id = old;
+    update public.notes set couple_id = target.id where couple_id = old;
     update public.photos set couple_id = target.id
       where couple_id = old and d not in (select d from public.photos where couple_id = target.id);
     if target.start is null then
@@ -333,4 +346,4 @@ create policy "community delete" on storage.objects for delete to authenticated
   using (bucket_id = 'community' and (storage.foldername(name))[1] = auth.uid()::text);
 
 ------------------------------------------------------------------ 실시간 (상대가 바꾸면 바로 반영)
-alter publication supabase_realtime add table public.events, public.annivs, public.photos, public.couples, public.couple_members;
+alter publication supabase_realtime add table public.events, public.annivs, public.photos, public.couples, public.couple_members, public.notes;
