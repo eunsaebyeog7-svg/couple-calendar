@@ -46,7 +46,7 @@ h1{font-family:var(--display);font-weight:400;font-size:26px;margin:0}
 .av.me{background:var(--me)} .av.you{background:var(--you);margin-left:-10px;border:2px solid var(--surface)}
 main{flex:1;padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
 .foot{position:sticky;bottom:0;z-index:4;background:var(--surface)}   /* 채팅 입력 칸(#slot) + 하단 메뉴 */
-nav{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);padding-bottom:var(--sab)}
 nav button{position:relative;background:none;border:0;padding:12px 0 14px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
 nav button[aria-current="true"]{color:var(--fg);font-weight:700}
 nav svg{width:22px;height:22px}
@@ -74,15 +74,6 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 .google{background:var(--google-bg);color:var(--google-fg);border:1px solid var(--google-line)!important}
 .fine{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;margin:0}
 .demo{background:none;border:1px dashed var(--line);color:var(--muted);border-radius:12px;padding:12px;font:inherit;font-size:13px;cursor:pointer}
-
-/* 위젯 카드 */
-.widget{background:var(--bg);border-radius:18px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:start}
-.widget h2{grid-column:1/-1;font-family:var(--display);font-weight:400;font-size:18px;margin:0}
-.widget .wph{grid-row:2/span 3;width:64px;height:64px;object-fit:cover;border-radius:12px}
-.wrow{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
-.wrow time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
-.wrow b{color:var(--anniv)}
-.wrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .month{display:flex;justify-content:space-between;align-items:center}
 .month b{font-family:var(--display);font-weight:400;font-size:22px}
@@ -131,7 +122,6 @@ input[type=checkbox]{accent-color:var(--both);width:20px;height:20px;margin:0}
 /* 글자 꾹 눌러도 선택·복사 메뉴가 안 뜨게 (입력 칸은 그대로) */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text}
-.wrow.tip span{white-space:normal}
 .day .dph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 [data-view]{cursor:zoom-in}
 /* 사진 크게 보기 + 오늘의 한줄 */
@@ -191,36 +181,21 @@ button.mc[aria-pressed=false]{background:none;color:var(--muted);text-decoration
 /* 채팅 */
 nav button.new::after{content:"";position:absolute;top:9px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--you)}
 .chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
-.msg{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--bg);align-self:flex-start;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.mine{align-self:flex-end;background:var(--me-soft)}
+.msg{max-width:78%;padding:8px 12px;border:0;border-radius:16px;background:var(--bg);color:var(--fg);font:inherit;text-align:left;align-self:flex-start;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:var(--me-soft);cursor:pointer}
 .msg time{display:block;font-size:10px;color:var(--muted)}
+.msg img{display:block;width:200px;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.msg img+span{display:block;margin-top:6px}
 .dayline{align-self:center;font-size:12px;color:var(--muted);padding:6px 0}
-.chatform{padding:8px 20px;border-top:1px solid var(--line)}
-.chatform .cta{flex:none;padding:10px 16px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-
-/* 커뮤니티 */
-textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:96px;resize:vertical}
-.post{border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.post p{margin:0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.ph{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
-.ph b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph time{color:var(--muted);font-size:12px;margin-left:auto;flex:none}
-.ph .av{width:26px;height:26px;margin:0;border:0;flex:none}
-.av.o{background:var(--muted)}
-.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;flex:none}
-.tag.daily{background:var(--me-soft);color:var(--me)} .tag.qna{background:var(--anniv-soft);color:var(--anniv)} .tag.talk{background:var(--both-soft);color:var(--both)}
-.pimg{width:100%;max-height:300px;object-fit:cover;border-radius:12px}
-.acts{display:flex;gap:6px;align-items:center}
-.small[aria-pressed="true"]{color:var(--you);border-color:var(--you)}
 .menu{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
 .menu button{font-size:13px;padding:4px 8px}
-.cm{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
-.cmt{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;font-size:14px}
-.cmt b{font-size:12px;display:block} .cmt span{overflow-wrap:anywhere}
-.cmt .av{width:22px;height:22px;font-size:10px;margin:0;border:0}
-.cmt .x{font-size:12px;width:auto;text-decoration:underline}
-.rules{margin:0;padding-left:18px;line-height:1.8;font-size:14px}
+.chatform{padding:8px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.chatform .cta{flex:none;padding:10px 16px}
+.chatform .imgbtn{flex:none;display:grid;place-items:center;width:44px;border:1px solid var(--line);border-radius:10px;cursor:pointer;color:var(--muted)}
+.imgbtn svg{width:22px;height:22px}
+.imgbtn input{position:absolute;opacity:0;width:1px;height:1px}
+.editing{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .ev.edit{cursor:pointer;text-align:left;font:inherit;color:inherit;border:0;width:100%}
 .ev small{display:block;font-size:12px;color:var(--muted)}
 .inline{display:flex;align-items:center;gap:8px;font-size:14px}
@@ -247,7 +222,7 @@ textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid
 
   <section id="nick" aria-label="닉네임 정하기" hidden>
     <h1>반가워요!</h1>
-    <p class="muted" style="margin:0;line-height:1.6">상대방과 커뮤니티에 보일 닉네임을 정해 주세요.<br>실명 대신 별명을 쓰는 걸 추천해요.</p>
+    <p class="muted" style="margin:0;line-height:1.6">상대방에게 보일 닉네임을 정해 주세요.<br>실명 대신 별명을 쓰는 걸 추천해요.</p>
     <form class="form" id="nickForm" style="border:0;padding:0">
       <input type="text" id="nickIn" placeholder="2~12자" minlength="2" maxlength="12" required autocomplete="off" aria-label="닉네임">
       <button type="submit" class="cta">시작하기</button>
@@ -264,9 +239,8 @@ textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid
     <nav>
       <button data-tab="cal" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>캘린더</button>
       <button data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>채팅</button>
-      <button data-tab="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 추가</button>
+      <button data-tab="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진으로 추가</button>
       <button data-tab="anniv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>기념일</button>
-      <button data-tab="comm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M17 9h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v3l-4-3h-3"/></svg>커뮤니티</button>
       <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
     </nav></div>
   </div>
@@ -356,11 +330,6 @@ const tint = t => { t = t.trim(); return okc(db.colors?.[t]) ? db.colors[t] : TI
 const ink = c => { const n = parseInt(c.slice(1), 16); return ((n>>16)*299 + (n>>8&255)*587 + (n&255)*114) / 1000 > 150 ? "#1b1b1b" : "#fff"; };
 let KINDS = [], colorsOpen = false, viewing = null;   // viewing = 크게 보는 사진의 날짜
 const eventsOn = (k, all) => db.events.filter(e => on(e,k) && (all || visible(e))).sort(byTime);
-// 다음 60일 안에서 둘 다 일정 없는 첫 주말
-function freeWeekend(){
-  for(let i=1;i<=60;i++){ const k = addDays(TODAY,i), w = toD(k).getDay(); if((w===0||w===6) && !eventsOn(k,true).length && !annivOn(k).length) return k; }
-  return null;
-}
 
 /* ---------- 기념일 ---------- */
 function upcoming(){
@@ -382,9 +351,6 @@ const ERR = { code_not_found:"코드를 찾을 수 없어요. 다시 확인해 �
   nickname_taken:"이미 쓰는 닉네임이에요.", needs_login:"로그인 설정 후 쓸 수 있어요.", full:"저장 공간이 부족해요. 오래된 사진을 지워 주세요.", not_linked:"연결된 상대가 없어요." };
 const errMsg = e => ERR[Object.keys(ERR).find(k => String(e?.message).includes(k))] || "처리하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.";
 async function act(fn, done){ try{ await fn(); if(done) toast(done); return true; }catch(e){ console.warn(e); toast(errMsg(e)); return false; } }
-// 스토어 UGC 규정: 부적절한 표현 거르기. ponytail: 단순 금칙어 목록, 서버 필터·관리자 검토로 키울 것.
-const BAD = ["씨발","시발","ㅅㅂ","병신","ㅂㅅ","개새끼","좆","fuck","shit"];
-const clean = s => !BAD.some(w => s.toLowerCase().replace(/\s/g,"").includes(w));
 function toast(t){ const el=document.createElement("div"); el.className="toast"; el.setAttribute("role","status"); el.textContent=t; document.body.append(el); setTimeout(()=>el.remove(),2600); }
 function shrink(file, max=900){
   return new Promise((res, rej) => {
@@ -424,9 +390,9 @@ if(native){
 }
 function show(which){ $("#login").hidden = which!=="login"; $("#nick").hidden = which!=="nick"; $("#shell").hidden = which!=="shell"; }
 async function setUser(u){
-  S?.stop?.(); user = u; form = null; confirmDelete = confirmLeave = false;
+  S?.stop?.(); user = u; form = null; db.messages = []; confirmDelete = confirmLeave = false;
   if(!u){ S = null; show("login"); return; }
-  S = u.demo ? makeLocal(L, persist, true) : makeCloud(sb, u, () => refresh().catch(()=>{}), addMsg);
+  S = u.demo ? makeLocal(L, persist, true) : makeCloud(sb, u, () => refresh().catch(()=>{}), chatEvent);
   if(u.demo) seedDemo();
   show("shell"); $("#view").innerHTML = `<div class="loading"><div class="spin" role="status" aria-label="불러오는 중"></div></div>`;
   try{ await Promise.race([refresh(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000))]); }
@@ -442,7 +408,11 @@ async function setUser(u){
 // 다른 앱(카톡 등)에 다녀오는 동안 놓친 변경 반영 (상대가 내 코드로 연결한 경우 등)
 document.addEventListener("visibilitychange", () => { if(!document.hidden && S?.cloud) refresh().catch(()=>{}); });
 async function refresh(){
-  Object.assign(db, await S.load());
+  const d = await S.load(), first = d.messages[0]?.id;
+  const kept = first == null ? [] : db.messages.filter(m => m.id < first);   // '이전 대화 보기'로 불러온 옛 메시지는 그대로 둠
+  if(!kept.length) msgMore = d.messages.length === MSG_PAGE;
+  d.messages = [...kept, ...d.messages];
+  Object.assign(db, d);
   NAME.me = db.me.nickname || "나"; NAME.you = db.couple.partner || "상대방";
   $("#avMe").textContent = NAME.me[0]; $("#avYou").textContent = NAME.you[0]; $("#avYou").hidden = !db.couple.linked;
   render(); background();
@@ -494,16 +464,6 @@ function pushWidget(){
 }
 
 /* ---------- 화면: 캘린더 ---------- */
-function widget(){
-  const s = L.settings; if(!s.wToday && !s.wAnniv && !s.wPhoto) return "";
-  const todays = eventsOn(TODAY,true), next = upcoming()[0], ph = s.wPhoto && db.photos[TODAY], fw = s.wToday && freeWeekend();
-  return `<section class="widget" aria-label="오늘 요약"><h2>오늘 · ${kdate(TODAY)}</h2>
-    ${ph ? `<img class="wph" src="${ph}" alt="오늘의 우리" data-view="${TODAY}">` : ""}
-    ${s.wToday ? (todays.length ? todays.slice(0,3).map(e => `<div class="wrow"><i class="dot" style="background:var(--${e.who})"></i><time>${tl(e)}</time><span>${esc(e.title)}</span></div>`).join("") + (todays.length>3 ? `<div class="wrow muted">+${todays.length-3}개</div>` : "") : `<div class="wrow muted">오늘 일정이 없어요</div>`) : ""}
-    ${s.wAnniv ? `<div class="wrow">${next ? `<b>${dlabel(next.dday)}</b><span>${esc(next.name)}</span>` : `<span class="muted">기념일을 등록해 보세요</span>`}</div>` : ""}
-    ${fw ? `<div class="wrow tip"><span>💡 ${kdate(fw)}(${wday(fw)})은 둘 다 비어요. 데이트 어때요?</span></div>` : ""}
-  </section>`;
-}
 function evForm(){
   const f = form;
   return `<form class="form" id="evForm">
@@ -541,7 +501,7 @@ function cal(){
   }
   const list = eventsOn(sel), an = annivOn(sel), ph = db.photos[sel];
   const sub = e => [e.end_d ? `~${kdate(e.end_d)}` : "", e.rep && e.rep!=="none" ? REP[e.rep] : ""].filter(Boolean).join(" · ");
-  $("#view").innerHTML = widget() + `
+  $("#view").innerHTML = `
     <div class="month"><button data-mv="-1" aria-label="이전 달">‹</button><b>${y}년 ${m+1}월</b><button data-mv="1" aria-label="다음 달">›</button></div>
     <div class="chips">${[["all","모두"],["me",NAME.me],["you",NAME.you]].map(([v,l]) =>
       `<button class="chip" data-f="${v}" aria-pressed="${filter===v}">${v!=="all"?`<i class="dot" style="background:var(--${v})"></i>`:""}${esc(l)}</button>`).join("")}</div>
@@ -627,78 +587,35 @@ function anniv(){
       ${db.annivs.length ? db.annivs.map(a => `<div class="ev anniv"><span class="dd">${a.yearly?"매년":""}</span><span>${esc(a.name)}<small>${a.d}</small></span><span></span><button class="x" data-delan="${a.id}" aria-label="${esc(a.name)} 삭제">×</button></div>`).join("") : `<div class="empty">등록한 기념일이 없어요.</div>`}</div>`;
 }
 
-/* ---------- 화면: 커뮤니티 ---------- */
-const CATS = {daily:"일상", qna:"질문", talk:"대화"};
-let feed = [], feedOpts = {cat:"", q:"", mine:false}, feedMore = false, feedLoaded = false;
-let writing = false, wr = {cat:"daily", text:"", img:null}, openPost = null, menuFor = null, editing = null;
-const ago = t => { const m = Math.floor((Date.now()-t)/6e4); return m<1?"방금":m<60?`${m}분 전`:m<1440?`${Math.floor(m/60)}시간 전`:`${Math.floor(m/1440)}일 전`; };
-function seedPosts(){
-  const h = 36e5, now = Date.now();
-  return [
-    {id:newId(), cat:"qna", author:"초보연애", text:"100일 선물 뭐가 좋을까요? 너무 부담스럽지 않은 걸로 추천 부탁드려요!", img:null, t:now-2*h, likes:3, liked:false,
-     comments:[{id:newId(), author:"곰돌이커플", text:"손편지랑 같이 찍은 사진 앨범 추천해요. 저희는 제일 기억에 남았어요.", t:now-h}]},
-    {id:newId(), cat:"daily", author:"하늘이네", text:"주말에 둘이 처음으로 캠핑 다녀왔어요 ⛺ 비 와서 텐트 안에서 라면만 먹었는데 그래도 좋았어요.", img:null, t:now-5*h, likes:12, liked:false, comments:[]},
-    {id:newId(), cat:"talk", author:"곰돌이커플", text:"다들 교대근무하는 연인이랑 일정 어떻게 맞추세요? 저희는 근무표 사진 올려서 둘 다 쉬는 날 찾아요.", img:null, t:now-26*h, likes:7, liked:false, comments:[]},
-  ];
-}
-async function loadFeed(append){
-  if(!S.cloud) L.posts ??= seedPosts();
-  const rows = await S.listPosts({ ...feedOpts, before: append ? feed.at(-1)?.t : undefined });
-  feed = append ? feed.concat(rows) : rows; feedMore = S.cloud && rows.length === 30; feedLoaded = true;
-  if(tab==="comm") community();
-}
-function community(){
-  if(!L.rules){
-    $("#view").innerHTML = `<div class="card"><b>커뮤니티 이용 규칙</b>
-      <ul class="rules"><li>욕설, 혐오, 성적인 내용, 괴롭힘은 올릴 수 없어요.</li><li>다른 사람의 개인정보나 사진을 허락 없이 올리지 마세요.</li><li>불편한 글은 <b>신고</b>하거나 쓴 사람을 <b>차단</b>할 수 있어요.</li><li>신고된 글은 24시간 안에 검토하고, 규칙을 어기면 글을 지우고 이용을 막아요.</li></ul>
-      <p class="note">커뮤니티에 올린 글과 사진은 이 앱을 쓰는 모든 사람이 볼 수 있어요. 자세한 내용은 <a href="terms.html" data-ext>이용약관</a>을 확인해 주세요.</p>
-      <button class="cta" id="agree">동의하고 시작하기</button></div>`;
-    return;
-  }
-  if(!feedLoaded){ $("#view").innerHTML = `<div class="loading"><div class="spin" role="status" aria-label="불러오는 중"></div></div>`; act(() => loadFeed()); return; }
-  const hidden = x => L.reported.includes(x.id);
-  const posts = feed.filter(p => !hidden(p));
-  const av = (a, mine) => `<span class="av ${mine?"me":"o"}">${esc(a[0])}</span>`;
-  $("#view").innerHTML = `
-    <input type="search" id="q" placeholder="글 검색" value="${esc(feedOpts.q)}" aria-label="글 검색" autocomplete="off">
-    <div class="chips">${[["","전체"],...Object.entries(CATS)].map(([v,l]) => `<button class="chip" data-cf="${v||"all"}" aria-pressed="${feedOpts.cat===v && !feedOpts.mine}">${l}</button>`).join("")}
-      <button class="chip" id="mine" aria-pressed="${feedOpts.mine}">내 글</button>
-      <button class="small" id="write" style="margin-left:auto">+ 글쓰기</button></div>
-    ${writing ? `<form class="form" id="postForm">
-      <div class="seg">${Object.entries(CATS).map(([v,l]) => `<button type="button" data-pcat="${v}" aria-pressed="${wr.cat===v}">${l}</button>`).join("")}</div>
-      <textarea id="pText" maxlength="1000" required placeholder="${wr.cat==="qna"?"궁금한 걸 물어보세요":"오늘 있었던 일을 나눠 보세요"}">${esc(wr.text)}</textarea>
-      ${wr.img ? `<div class="photo"><img src="${wr.img}" alt="첨부한 사진"><button type="button" class="x" id="pImgDel" aria-label="사진 빼기">×</button></div>`
-               : `<label class="filebtn" for="pImg">사진 첨부<input type="file" id="pImg" accept="image/*"></label>`}
-      <div class="row"><button type="button" class="ghost" id="pCancel">취소</button><button type="submit" class="cta">올리기</button></div></form>` : ""}
-    ${posts.length ? posts.map(p => `<article class="post">
-      <div class="ph">${av(p.author, p.mine)}<b>${esc(p.author)}</b><span class="tag ${p.cat}">${CATS[p.cat]}</span><time>${ago(p.t)}</time><button class="x" data-menu="${p.id}" aria-label="더보기" aria-expanded="${menuFor===p.id}">⋯</button></div>
-      ${menuFor===p.id ? `<div class="menu">${p.mine ? `<button class="small" data-editpost="${p.id}">수정</button><button class="small" data-delpost="${p.id}">삭제</button>`
-        : `<button class="small" data-report="post:${p.id}">신고</button><button class="small" data-block="${esc(p.author_id)}" data-bname="${esc(p.author)}">이 사용자 차단</button>`}</div>` : ""}
-      ${editing===p.id ? `<form class="form" data-editform="${p.id}" style="padding:0;border:0"><textarea name="t" maxlength="1000" required>${esc(p.text)}</textarea>
-        <div class="row"><button type="button" class="ghost" id="editCancel">취소</button><button type="submit" class="cta">저장</button></div></form>` : `<p>${esc(p.text)}</p>`}
-      ${p.img ? `<img class="pimg" src="${p.img}" alt="${esc(p.author)}님이 올린 사진">` : ""}
-      <div class="acts"><button class="small" data-like="${p.id}" aria-pressed="${p.liked}">♥ ${p.likes}</button>
-        <button class="small" data-open="${p.id}" aria-expanded="${openPost===p.id}">${p.cat==="qna"?"답변":"댓글"} ${p.comments.filter(c => !hidden(c)).length}</button></div>
-      ${openPost===p.id ? `<div class="cm">
-        ${p.comments.filter(c => !hidden(c)).map(c => `<div class="cmt">${av(c.author, c.mine)}<span><b>${esc(c.author)} <small class="muted">${ago(c.t)}</small></b>${esc(c.text)}</span>
-          ${c.mine ? `<button class="x" data-delc="${p.id}:${c.id}">삭제</button>` : `<button class="x" data-report="comment:${c.id}">신고</button>`}</div>`).join("")}
-        <form class="row" data-cpost="${p.id}"><input type="text" name="c" maxlength="300" required autocomplete="off" placeholder="${p.cat==="qna"?"답변 남기기":"댓글 남기기"}" aria-label="댓글"><button type="submit" class="small" style="flex:none">등록</button></form>
-      </div>` : ""}
-    </article>`).join("") : `<div class="empty">${feedOpts.q || feedOpts.mine ? "찾는 글이 없어요." : "아직 글이 없어요. 첫 글을 남겨 보세요."}</div>`}
-    ${feedMore ? `<button class="ghost" id="more">더 보기</button>` : ""}`;
-}
-const findPost = id => feed.find(p => p.id===id);
-const reFeed = () => act(() => loadFeed());
-
 /* ---------- 화면: 채팅 (연결된 둘만) ---------- */
 const hm = t => new Date(t).toLocaleTimeString("ko-KR", {hour:"numeric", minute:"2-digit"});
+let msgMenu = null, msgEdit = null, msgMore = false;   // 메뉴를 연 메시지, 고치는 메시지, 이전 대화가 더 있는지
+const findMsg = id => db.messages.find(m => String(m.id) === String(id));
 // 안 읽은 표시: 마지막으로 본 시각은 이 기기에만 저장 (L.chatSeen)
 function badge(){
   const b = $('nav [data-tab="chat"]'), on = tab!=="chat" && db.couple.linked && db.messages.some(m => !m.mine && m.t > L.chatSeen);
   b.classList.toggle("new", on); on ? b.setAttribute("aria-label", "채팅, 새 메시지 있음") : b.removeAttribute("aria-label");
 }
-function addMsg(m){ if(db.messages.some(x => x.id===m.id)) return; db.messages.push(m); tab==="chat" ? chat() : badge(); }
-function chat(){
+// 실시간으로 온 것과 내가 한 일을 반영: put = 새 메시지나 고친 메시지, del = 지운 메시지
+function chatEvent(kind, m){
+  const i = db.messages.findIndex(x => x.id === m.id);
+  if(kind==="del"){ if(i<0) return; db.messages.splice(i,1); if(msgEdit===m.id){ msgEdit = null; editBar(); } }
+  else if(i<0) db.messages.push(m); else db.messages[i] = m;
+  tab==="chat" ? chat(kind==="del" || i>=0) : badge();
+}
+function editBar(){
+  const bar = $("#chatEditing"); if(!bar) return;
+  bar.hidden = !msgEdit; $("#chatSend").textContent = msgEdit ? "수정" : "보내기"; $("#chatImg").disabled = !!msgEdit;
+}
+function zoom(src){
+  const v = document.createElement("div"); v.className = "viewer";
+  v.innerHTML = `<div class="vbox"><button class="x vclose" aria-label="닫기">×</button><img alt="크게 본 사진"></div>`;
+  v.querySelector("img").src = src;
+  v.onclick = e => { if(e.target===v || e.target.closest(".vclose")) v.remove(); };
+  document.body.append(v);
+}
+// keep = 보던 자리 그대로 (고치기·지우기·이전 대화). 아니면 맨 아래 새 메시지로
+function chat(keep){
   if(!db.couple.linked){
     $("#slot").replaceChildren();
     $("#view").innerHTML = `<div class="card"><b>둘만의 채팅</b><p class="note">상대와 연결하면 두 사람만 볼 수 있는 채팅을 쓸 수 있어요. 다른 사람은 볼 수도, 보낼 수도 없어요.</p><button class="cta" data-tab="set">연결하러 가기</button></div>`;
@@ -706,24 +623,35 @@ function chat(){
   }
   // 입력 칸은 한 번만 만듦: 메시지가 올 때마다 다시 그리면 쓰던 글과 키보드가 사라짐
   if(!$("#chatLog")) $("#view").innerHTML = `<div class="chat" id="chatLog" role="log" aria-label="${esc(NAME.you)}님과의 채팅"></div>`;
-  if(!$("#chatForm")) $("#slot").innerHTML = `<form class="row chatform" id="chatForm"><input type="text" id="chatIn" maxlength="1000" required autocomplete="off" enterkeyhint="send" placeholder="${esc(NAME.you)}님에게 메시지" aria-label="메시지"><button class="cta">보내기</button></form>`;
+  if(!$("#chatForm")){
+    $("#slot").innerHTML = `<form class="chatform" id="chatForm">
+      <div class="editing" id="chatEditing" hidden><span>메시지를 고치는 중이에요</span><button type="button" class="small" id="chatEditCancel">취소</button></div>
+      <div class="row"><label class="imgbtn" for="chatImg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="sr">사진 보내기</span><input type="file" id="chatImg" accept="image/*"></label>
+        <input type="text" id="chatIn" maxlength="1000" required autocomplete="off" enterkeyhint="send" placeholder="${esc(NAME.you)}님에게 메시지" aria-label="메시지"><button class="cta" id="chatSend">보내기</button></div></form>`;
+    editBar();
+  }
   let day = "";
-  $("#chatLog").innerHTML = db.messages.length ? db.messages.map(m => {
-    const k = iso(new Date(m.t)), head = k===day ? "" : `<div class="dayline">${kdate(k)} (${wday(k)})</div>`; day = k;
-    return `${head}<div class="msg${m.mine?" mine":""}"><span class="sr">${esc(m.mine ? NAME.me : NAME.you)}: </span>${esc(m.text)}<time>${hm(m.t)}</time></div>`;
-  }).join("") : `<div class="empty">아직 메시지가 없어요. 첫 메시지를 보내 보세요.</div>`;
+  $("#chatLog").innerHTML = (msgMore ? `<button class="ghost" id="chatMore">이전 대화 보기</button>` : "") + (db.messages.length ? db.messages.map(m => {
+    const k = iso(new Date(m.t)), head = k===day ? "" : `<div class="dayline">${kdate(k)} (${wday(k)})</div>`, open = msgMenu===String(m.id); day = k;
+    const inner = `<span class="sr">${esc(m.mine ? NAME.me : NAME.you)}: </span>`
+      + (m.img ? `<img src="${esc(m.img)}" alt="${m.mine ? "내가" : esc(NAME.you)+"님이"} 보낸 사진 크게 보기" data-zoom>` : m.path ? `<span class="muted">사진을 불러오지 못했어요</span>` : "")
+      + (m.text ? `<span>${esc(m.text)}</span>` : "") + `<time>${hm(m.t)}${m.edited ? " · 수정됨" : ""}</time>`;
+    return head + (m.mine
+      ? `<button type="button" class="msg mine" data-msg="${m.id}" aria-expanded="${open}">${inner}</button>`
+        + (open ? `<div class="menu"><button class="small" data-medit="${m.id}">수정</button><button class="small" data-mdel="${m.id}">삭제</button></div>` : "")
+      : `<div class="msg">${inner}</div>`);
+  }).join("") : `<div class="empty">아직 메시지가 없어요. 첫 메시지를 보내 보세요.</div>`);
   const last = db.messages.at(-1);
   if(last && last.t > L.chatSeen){ L.chatSeen = last.t; persist(); }
-  scrollTo(0, document.documentElement.scrollHeight);
+  if(!keep) scrollTo(0, document.documentElement.scrollHeight);
 }
 
 /* ---------- 화면: 설정 ---------- */
-let blockedList = null, nickEdit = false;
+let nickEdit = false;
 function settings(){
   const m = user.user_metadata || {}, provider = user.demo ? "데모" : ({kakao:"카카오",google:"Google",apple:"Apple"}[user.app_metadata?.provider] || ""), s = L.settings, c = db.couple;
   const sw = (id,label,hint) => `<label class="sw" for="${id}"><span>${label}<small>${hint}</small></span><input type="checkbox" id="${id}" data-set="${id}" ${s[id]?"checked":""}></label>`;
   const seg = (k, opts) => `<div class="seg" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([v,l]) => `<button data-look="${k}" data-v="${v}" aria-pressed="${String(s[k])===String(v)}">${l}</button>`).join("")}</div>`;
-  if(blockedList === null) S.blocked().then(r => { blockedList = r; if(tab==="set") settings(); }).catch(() => { blockedList = []; });
   $("#view").innerHTML = `
     <div class="card"><b>상대와 연결</b>
       ${c.linked ? `<div class="status"><span class="av you">${esc(NAME.you[0])}</span><div><b>${esc(NAME.you)}님과 연결됐어요</b><div class="muted" style="font-size:12px">일정·기념일·사진을 함께 봐요</div></div></div>
@@ -732,26 +660,22 @@ function settings(){
       : `<p class="note">둘 중 한 명만 상대 코드를 입력하면 돼요. 입력하는 순간 두 사람 모두 자동으로 연결돼요.</p>
         <div class="code" id="code">${esc(c.code)}</div><button class="ghost" id="copy">내 코드 복사</button>
         <form class="row" id="joinForm"><input type="text" id="joinCode" placeholder="상대 코드 (예: A1B-2C3)" maxlength="7" required autocomplete="off" aria-label="상대 코드"><button class="cta" style="flex:none">연결</button></form>`}</div>
-    <div class="card"><b>위젯</b>
-      ${sw("wToday","오늘의 일정","오늘 두 사람의 일정, 둘 다 비는 주말 추천")}
-      ${sw("wAnniv","기념일 D-day","가장 가까운 기념일")}
-      ${sw("wPhoto","오늘의 우리 사진","오늘 남긴 사진")}
-      <p class="note">캘린더 위 오늘 카드와 안드로이드 홈 화면 위젯에 적용돼요. (아이폰 홈 화면 위젯은 준비 중이에요)</p></div>
+    ${android ? `<div class="card"><b>홈 화면 위젯</b>
+      ${sw("wToday","오늘의 일정","오늘 두 사람의 일정")}
+      ${sw("wAnniv","기념일 D-day","가장 가까운 기념일")}</div>` : ""}
     <div class="card"><b>알림</b>
       ${native ? sw("nAnniv","기념일 하루 전","오전 9시에 알려 줘요") + sw("nDaily","오늘의 일정","일정이 있는 날 오전 8시")
                : `<p class="note">알림은 휴대폰 앱에서 켤 수 있어요.</p>`}</div>
     <div class="card"><b>화면</b>
       ${seg("theme", [["system","기기 설정"],["light","밝게"],["dark","어둡게"]])}
       ${seg("zoom", [[1,"글자 보통"],[1.15,"크게"],[1.3,"아주 크게"]])}</div>
-    <div class="card"><b>커뮤니티 차단 목록</b>
-      ${blockedList === null ? `<div class="spin" role="status" aria-label="불러오는 중"></div>` : blockedList.length ? blockedList.map(b => `<div class="sw" style="cursor:default"><span>${esc(b.nickname)}</span><button class="small" data-unblock="${esc(b.id)}">차단 풀기</button></div>`).join("") : `<p class="note">차단한 사용자가 없어요.</p>`}</div>
     <div class="card"><b>내 계정</b>
       <div class="status"><span class="av me">${esc(NAME.me[0])}</span><div><b>${esc(NAME.me)}</b><div class="muted" style="font-size:12px">${esc(provider)} 로그인${m.email?` · ${esc(m.email)}`:""}</div></div></div>
       ${nickEdit ? `<form class="row" id="nickForm2"><input type="text" id="nickIn2" value="${esc(db.me.nickname)}" minlength="2" maxlength="12" required aria-label="새 닉네임"><button class="cta" style="flex:none">저장</button></form>`
                  : `<button class="ghost" id="nickEdit">닉네임 바꾸기</button>`}
       <button class="ghost" id="logout">로그아웃</button>
       ${confirmDelete ? `
-        <p class="note">탈퇴하면 계정, 연결 정보, 내가 만든 일정, 사진, 한줄, 내가 보낸 채팅, 커뮤니티 글과 댓글이 모두 바로 지워지고 되돌릴 수 없어요.</p>
+        <p class="note">탈퇴하면 계정, 연결 정보, 내가 만든 일정, 사진, 한줄, 내가 보낸 채팅이 모두 바로 지워지고 되돌릴 수 없어요.</p>
         <button class="danger solid" id="delYes">탈퇴하고 모든 데이터 지우기</button>
         <button class="ghost" id="delNo">취소</button>`
       : `<button class="danger" id="del">회원 탈퇴</button>`}
@@ -759,9 +683,9 @@ function settings(){
     <div class="links"><a href="terms.html" data-ext>이용약관</a><a href="privacy.html" data-ext>개인정보처리방침</a><a href="delete-account.html" data-ext>계정 삭제 안내</a></div>`;
 }
 
-const render = () => { if(!S) return; $("#dplus").textContent = db.start ? `D+${days(db.start,TODAY)+1}` : ""; if(tab!=="chat") $("#slot").replaceChildren(); ({cal, chat, up:upload, anniv, comm:community, set:settings})[tab](); badge(); };
-function goTab(t){ tab=t; form=null; viewing=null; confirmDelete=confirmLeave=nickEdit=false; menuFor=editing=null; if(t==="set") blockedList=null; document.querySelectorAll("nav button").forEach(n => n.setAttribute("aria-current", n.dataset.tab===t)); render(); }
-const nickOk = n => { if(n.length<2) { toast("닉네임은 2자 이상이에요."); return false; } if(!clean(n)) { toast("쓸 수 없는 표현이 있어요."); return false; } return true; };
+const render = () => { if(!S) return; $("#dplus").textContent = db.start ? `D+${days(db.start,TODAY)+1}` : ""; if(tab!=="chat") $("#slot").replaceChildren(); ({cal, chat, up:upload, anniv, set:settings})[tab](); badge(); };
+function goTab(t){ tab=t; form=null; viewing=null; confirmDelete=confirmLeave=nickEdit=false; msgMenu=msgEdit=null; document.querySelectorAll("nav button").forEach(n => n.setAttribute("aria-current", n.dataset.tab===t)); render(); }
+const nickOk = n => { if(n.length<2) { toast("닉네임은 2자 이상이에요."); return false; } return true; };
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener("click", async e => {
@@ -770,6 +694,8 @@ document.addEventListener("click", async e => {
   const pv = e.target.closest("[data-view]");
   if(pv){ viewing = sel = pv.dataset.view; form = null; return cal(); }
   if(e.target.id==="viewer" || e.target.closest("#viewClose")){ viewing = null; return cal(); }
+  const z = e.target.closest("[data-zoom]");
+  if(z) return zoom(z.src);
   const b = e.target.closest("button"); if(!b) return;
   const d = b.dataset;
   if(d.login) login(d.login);
@@ -812,26 +738,16 @@ document.addEventListener("click", async e => {
   }
   // 기념일
   else if(d.delan){ await act(async () => { await S.delAnniv(d.delan); await refresh(); }, "기념일을 지웠어요"); }
-  // 커뮤니티
-  else if(b.id==="agree"){ L.rules=true; persist(); community(); }
-  else if(d.cf){ feedOpts.cat = d.cf==="all" ? "" : d.cf; feedOpts.mine=false; reFeed(); }
-  else if(b.id==="mine"){ feedOpts.mine=!feedOpts.mine; feedOpts.cat=""; reFeed(); }
-  else if(b.id==="more"){ act(() => loadFeed(true)); }
-  else if(b.id==="write"){ writing=!writing; community(); if(writing) $("#pText").focus(); }
-  else if(d.pcat){ wr.cat=d.pcat; community(); }
-  else if(b.id==="pCancel"){ writing=false; wr={cat:"daily",text:"",img:null}; community(); }
-  else if(b.id==="pImgDel"){ wr.img=null; community(); }
-  else if(d.menu){ menuFor = menuFor===d.menu ? null : d.menu; community(); }
-  else if(d.editpost){ editing=d.editpost; menuFor=null; community(); }
-  else if(b.id==="editCancel"){ editing=null; community(); }
-  else if(d.delpost){ menuFor=null; await act(async () => { await S.delPost(d.delpost); await loadFeed(); }, "글을 지웠어요"); }
-  else if(d.report){ const [kind,id] = d.report.split(":"); menuFor=null; L.reported.push(id); persist(); community(); act(() => S.report(kind,id), "신고했어요. 24시간 안에 검토할게요."); }
-  else if(d.block){ menuFor=null; await act(async () => { await S.block(d.block); await loadFeed(); }, `${d.bname}님을 차단했어요. 글과 댓글이 더 보이지 않아요.`); }
-  else if(d.like){ const p=findPost(d.like); p.liked=!p.liked; p.likes+=p.liked?1:-1; community(); act(() => S.like(p.id, p.liked)); }
-  else if(d.open){ openPost = openPost===d.open ? null : d.open; community(); }
-  else if(d.delc){ const [pid,cid]=d.delc.split(":"); await act(async () => { await S.delComment(pid,cid); await loadFeed(); }); }
+  // 채팅: 내 메시지를 누르면 수정·삭제 메뉴
+  else if(d.msg){ msgMenu = msgMenu===d.msg ? null : d.msg; chat(true); }
+  else if(d.medit){ const m = findMsg(d.medit); msgEdit = m.id; msgMenu = null; chat(true); editBar(); const i = $("#chatIn"); i.value = m.text; i.focus(); }
+  else if(b.id==="chatEditCancel"){ msgEdit = null; editBar(); $("#chatIn").value = ""; }
+  else if(d.mdel){ const m = findMsg(d.mdel); msgMenu = null; await act(async () => { await S.delMessage(m); chatEvent("del", m); }, "메시지를 지웠어요"); }
+  else if(b.id==="chatMore"){
+    const h = document.documentElement.scrollHeight;
+    await act(async () => { const rows = await S.listMessages(db.messages[0].id); db.messages.unshift(...rows); msgMore = rows.length === MSG_PAGE; chat(true); scrollBy(0, document.documentElement.scrollHeight - h); });
+  }
   // 설정
-  else if(d.unblock){ await act(async () => { await S.unblock(d.unblock); blockedList = await S.blocked(); feedLoaded=false; settings(); }, "차단을 풀었어요"); }
   else if(d.look){ L.settings[d.look] = d.look==="zoom" ? +d.v : d.v; persist(); applyLook(); settings(); }
   else if(b.id==="copy"){ navigator.clipboard?.writeText(db.couple.code).then(() => toast("복사했어요. 상대에게 보내 주세요."), () => getSelection().selectAllChildren($("#code"))); }
   else if(b.id==="leave"){ confirmLeave=true; settings(); }
@@ -848,10 +764,12 @@ document.addEventListener("submit", async e => {
   const f = e.target;
   if(f.id==="noteForm"){ const v = viewing, body = $("#noteIn").value.trim(); await act(async () => { await S.setNote(v, body); $("#noteIn").value = body; await refresh(); }, body ? "오늘의 한줄을 남겼어요" : "한줄을 지웠어요"); return; }
   if(f.id==="chatForm"){
-    const i = $("#chatIn"), text = i.value.trim();
+    const i = $("#chatIn"), text = i.value.trim(), id = msgEdit;
     if(!text) return;
-    i.value = "";
-    if(!await act(async () => addMsg(await S.sendMessage(text))) && !i.value) i.value = text;   // 못 보냈으면 쓰던 글 되돌림
+    i.value = ""; msgEdit = null; editBar();
+    if(id && findMsg(id)?.text === text) return;
+    const ok = await act(async () => chatEvent("put", id ? await S.editMessage(id, text) : await S.sendMessage(text)));
+    if(!ok && !i.value){ i.value = text; msgEdit = id; editBar(); }   // 못 보냈으면 쓰던 글 되돌림
     return;
   }
   if(f.id==="evForm"){
@@ -874,29 +792,6 @@ document.addEventListener("submit", async e => {
     const code = $("#joinCode").value.trim();
     await act(async () => { await S.join(code); await refresh(); }, "연결됐어요! 이제 둘의 일정이 한 달력에 보여요.");
   }
-  if(f.id==="postForm"){
-    const text = $("#pText").value.trim();
-    if(!text) return;
-    if(!clean(text)) return toast("규칙에 맞지 않는 표현이 있어요. 고쳐서 다시 올려 주세요.");
-    await act(async () => { await S.addPost({ cat:wr.cat, text, img:wr.img }); writing=false; wr={cat:"daily",text:"",img:null}; feedOpts={cat:"",q:"",mine:false}; await loadFeed(); }, "글을 올렸어요");
-  }
-  if(f.dataset.editform){
-    const text = f.t.value.trim();
-    if(!text) return;
-    if(!clean(text)) return toast("규칙에 맞지 않는 표현이 있어요. 고쳐서 다시 올려 주세요.");
-    await act(async () => { await S.editPost(f.dataset.editform, text); editing=null; await loadFeed(); }, "글을 고쳤어요");
-  }
-  if(f.dataset.cpost){
-    const text = f.c.value.trim();
-    if(!text) return;
-    if(!clean(text)) return toast("규칙에 맞지 않는 표현이 있어요. 고쳐서 다시 올려 주세요.");
-    await act(async () => { await S.addComment(f.dataset.cpost, text); await loadFeed(); });
-  }
-});
-let qTimer;
-document.addEventListener("input", e => {
-  if(e.target.id==="pText") wr.text = e.target.value;
-  if(e.target.id==="q"){ clearTimeout(qTimer); qTimer = setTimeout(() => { feedOpts.q = e.target.value.trim(); act(() => loadFeed()).then(() => { const q=$("#q"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }, 400); }
 });
 // 색 바꾸기 목록이 다시 그려져도 열린 채로 (toggle 은 거품이 안 올라와서 capture 로 받음)
 document.addEventListener("toggle", e => { if(e.target.classList?.contains("colors")) colorsOpen = e.target.open; }, true);
@@ -908,7 +803,7 @@ document.addEventListener("change", async e => {
   if(/^[te]\d+$/.test(tp||"")){ up.times[up.groups[+tp.slice(1)].title][tp[0]] = tget(t.parentNode); return; }
   if(["file","cam"].includes(t.id) && t.files[0]){ up.img = await shrink(t.files[0], 1600); up.state="idle"; up.sample=false; upload(); }
   else if(t.id==="phFile" && t.files[0]){ const img = await shrink(t.files[0]); await act(async () => { await S.setPhoto(sel, img); await refresh(); }, "오늘의 우리 사진을 남겼어요"); }
-  else if(t.id==="pImg" && t.files[0]){ wr.img = await shrink(t.files[0]); community(); }
+  else if(t.id==="chatImg" && t.files[0]){ const img = await shrink(t.files[0], 1280); t.value = ""; toast("사진을 보내는 중이에요"); await act(async () => chatEvent("put", await S.sendMessage("", img))); }
   else if(t.id==="evAllDay"){ form.allDay = t.checked; document.querySelectorAll(".tp select").forEach(x => x.disabled = t.checked); }
   else if(t.id==="start"){ const v = t.value; await act(async () => { await S.setStart(v); await refresh(); }); }
   else if(t.dataset.set){

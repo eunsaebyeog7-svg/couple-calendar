@@ -96,15 +96,33 @@ await fails(as(U.b, "insert into notes(couple_id,d,owner,body) values (my_couple
 assert.equal((await as(U.c, "select count(*)::int n from notes"))[0].n, 0, "다른 커플 한줄은 못 봄");
 await as(U.a, "delete from notes"); await as(U.b, "delete from notes");
 
-// 채팅: 둘만 보고, 남의 이름으로 못 보내고, 고치기·지우기는 안 됨
+// 프로필: 닉네임은 본인과 연결된 상대만 봄, 남의 이름으로 못 만듦
+for (const [u, n] of [[U.a,"민준"],[U.b,"서연"],[U.c,"하늘"],[U.d,"곰돌"]]) await as(u, "insert into profiles(nickname) values ($1)", [n]);
+await fails(as(U.c, "insert into profiles(id,nickname) values ($1,'가짜')", [U.a]));
+await fails(as(U.d, "update profiles set nickname='민준' where id=auth.uid()"), "duplicate");
+assert.deepEqual((await as(U.b, "select nickname from profiles order by nickname")).map(r => r.nickname), ["민준", "서연"]);
+assert.deepEqual((await as(U.c, "select nickname from profiles")).map(r => r.nickname), ["하늘"], "다른 커플 닉네임은 못 봄");
+
+// 채팅: 둘만 보고, 남의 이름으로 못 보내고, 내 메시지만 고치고 지움
 await as(U.a, "insert into messages(couple_id,body) values (my_couple(),'퇴근했어?')");
 await as(U.b, "insert into messages(couple_id,body) values (my_couple(),'지금 가는 중')");
 assert.deepEqual((await as(U.b, "select body, sender from messages order by id")), [{body:"퇴근했어?",sender:U.a},{body:"지금 가는 중",sender:U.b}]);
 await fails(as(U.b, "insert into messages(couple_id,sender,body) values (my_couple(),$1,'가짜')", [U.a]), "row-level security");
 await fails(as(U.c, "insert into messages(couple_id,body) values ($1,'침입')", [ca.id]), "row-level security");
+await fails(as(U.a, "insert into messages(couple_id,body) values (my_couple(),'')"), "check constraint");
 assert.equal((await as(U.c, "select count(*)::int n from messages"))[0].n, 0, "다른 커플 채팅은 못 봄");
-await fails(as(U.b, "update messages set body='고침'"), "permission denied"); await fails(as(U.b, "delete from messages"), "permission denied");
-assert.equal((await as(U.a, "select count(*)::int n from messages where body in ('퇴근했어?','지금 가는 중')"))[0].n, 2);
+await as(U.b, "update messages set body='고침', edited=true");      // 정책상 내 것만 바뀜
+await as(U.b, "delete from messages where body='퇴근했어?'");        // 남의 메시지는 0행
+assert.deepEqual((await as(U.a, "select body, edited from messages order by id")), [{body:"퇴근했어?",edited:false},{body:"고침",edited:true}]);
+await fails(as(U.b, "update messages set sender=$1", [U.a]), "permission denied");
+// 사진 메시지: 내 폴더 파일만 붙일 수 있고, 상대는 그 파일을 봄
+await as(U.a, "insert into storage.objects(bucket_id,name) values ('photos',$1)", [`${U.a}/chat.jpg`]);
+await as(U.a, "insert into messages(couple_id,body,image_path) values (my_couple(),'',$1)", [`${U.a}/chat.jpg`]);
+assert.equal((await as(U.b, "select count(*)::int n from storage.objects where name=$1", [`${U.a}/chat.jpg`]))[0].n, 1, "상대는 채팅 사진을 봄");
+assert.equal((await as(U.c, "select count(*)::int n from storage.objects"))[0].n, 0, "다른 커플은 채팅 사진을 못 봄");
+await fails(as(U.b, "insert into messages(couple_id,body,image_path) values (my_couple(),'',$1)", [`${U.a}/chat.jpg`]), "row-level security");
+assert.equal((await as(U.a, "delete from messages where image_path is not null returning id")).length, 1);
+await as(U.a, "delete from storage.objects where name=$1", [`${U.a}/chat.jpg`]);
 
 // 연결 끊기: B 는 B 일정만 가져감
 await as(U.b, "select leave_couple()");
@@ -119,35 +137,6 @@ assert.deepEqual((await as(U.a, "select title from events order by title")).map(
 assert.equal((await as(U.b, "select count(*)::int n from annivs"))[0].n, 0);
 await fails(as(U.b, "select leave_couple()"), "not_linked");
 
-// 커뮤니티
-for (const [u, n] of [[U.a,"민준"],[U.b,"서연"],[U.c,"하늘"],[U.d,"곰돌"]]) await as(u, "insert into profiles(nickname) values ($1)", [n]);
-await fails(as(U.c, "insert into profiles(id,nickname) values ($1,'가짜')", [U.a]));
-await fails(as(U.d, "update profiles set nickname='민준' where id=auth.uid()"), "duplicate");
-const post = (await as(U.a, "insert into posts(cat,body) values ('qna','100일 선물 추천') returning id"))[0].id;
-await fails(as(U.a, "update posts set hidden=true where id=$1", [post]), "permission denied");
-await as(U.a, "update posts set body='100일 선물 추천해 주세요' where id=$1", [post]);
-await as(U.b, "update posts set body='남의 글 수정' where id=$1", [post]);   // 정책상 0행
-assert.equal((await as(U.c, "select body from posts"))[0].body, "100일 선물 추천해 주세요");
-await as(U.b, "insert into comments(post_id,body) values ($1,'손편지요')", [post]);
-await as(U.b, "insert into likes(post_id) values ($1)", [post]);
-const feed = await as(U.c, "select p.body, a.nickname, (select count(*)::int from likes l where l.post_id=p.id) likes from posts p join profiles a on a.id=p.author");
-assert.deepEqual(feed[0], { body:"100일 선물 추천해 주세요", nickname:"민준", likes:1 });
-
-// 차단: C 는 A 글을 더 못 봄
-await as(U.c, "insert into blocks(blocked) values ($1)", [U.a]);
-assert.equal((await as(U.c, "select count(*)::int n from posts"))[0].n, 0);
-await as(U.c, "delete from blocks");
-
-// 신고 3건 → 자동 숨김, 작성자 본인은 계속 봄. 같은 사람 중복 신고 불가
-await as(U.b, "insert into reports(post_id) values ($1)", [post]);
-await fails(as(U.b, "insert into reports(post_id) values ($1)", [post]), "duplicate");
-await as(U.c, "insert into reports(post_id) values ($1)", [post]);
-assert.equal((await as(U.d, "select count(*)::int n from posts"))[0].n, 1);
-await as(U.d, "insert into reports(post_id) values ($1)", [post]);
-assert.equal((await as(U.d, "select count(*)::int n from posts"))[0].n, 0, "3건 신고 후 숨김");
-assert.equal((await as(U.a, "select count(*)::int n from posts"))[0].n, 1, "작성자는 볼 수 있음");
-assert.equal((await as(U.d, "select count(*)::int n from reports"))[0].n, 0, "신고 내용은 앱에서 못 읽음");
-
 // 사진·저장소
 await as(U.a, "insert into photos(couple_id,d,path) values (my_couple(),'2026-11-20',$1)", [`${U.a}/x.jpg`]);
 await as(U.a, "insert into storage.objects(bucket_id,name) values ('photos',$1)", [`${U.a}/x.jpg`]);
@@ -161,7 +150,7 @@ assert.equal((await db.query("select refresh_token from apple_tokens")).rows[0].
 
 // 회원 탈퇴: auth.users 삭제 → 연쇄 삭제
 await db.query("delete from auth.users where id=$1", [U.a]);
-assert.equal((await db.query("select count(*)::int n from posts")).rows[0].n, 0);
+assert.equal((await db.query("select count(*)::int n from profiles where id=$1", [U.a])).rows[0].n, 0);
 assert.equal((await db.query("select count(*)::int n from couples where id=$1", [ca.id])).rows[0].n, 0, "혼자 남은 공간 삭제");
 assert.equal((await db.query("select count(*)::int n from apple_tokens")).rows[0].n, 0);
 console.log("schema OK — 모든 확인 통과");

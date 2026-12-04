@@ -16,8 +16,8 @@
 | 사진으로 추가 | 내 일정표 사진 → AI(Claude)가 일정 후보를 읽음 → 확인한 것만 **내 일정**으로 추가 |
 | 기념일 | 시작일 D+, 100일 단위·주년 자동, 직접 등록(매년 반복) |
 | 오늘의 우리 | 날짜별 사진 한 장 (커플만 보는 비공개 저장소) |
-| 커뮤니티 | 일상·질문·대화, 사진, 댓글/답변, 좋아요, 검색, 내 글, 글 수정, 신고·차단, 이용 규칙 동의 |
-| 오늘 카드 / 홈 화면 위젯 | 오늘 일정, 기념일 D-day, 오늘의 우리 사진, 둘 다 비는 주말 추천 (설정에서 켜고 끄기). 안드로이드 홈 화면 위젯 포함 |
+| 둘만의 채팅 | 연결한 두 사람만: 실시간 메시지, 사진, 수정·삭제, 이전 대화 보기, 새 메시지 표시 |
+| 홈 화면 위젯 (안드로이드) | 오늘 일정, 기념일 D-day (설정에서 켜고 끄기) |
 | 알림 (앱) | 기념일 하루 전 오전 9시, 일정 있는 날 오전 8시 |
 | 화면 | 밝게/어둡게/기기 설정, 글자 크기 3단계 |
 | 회원 탈퇴 | 앱 안에서 즉시 삭제, Apple 토큰 철회, 사진 파일 삭제 |
@@ -32,13 +32,13 @@ docs/                     웹앱 (앱에도 그대로 들어감, GitHub Pages가
   privacy.html terms.html delete-account.html   스토어 제출용 URL
   vendor/                 capacitor.js, supabase.js (npm run vendor 로 갱신)
 supabase/
-  schema.sql              DB 전체 (테이블, 접근 권한, 커플 연결 함수, 신고 자동 숨김, 저장소)
+  schema.sql              DB 전체 (테이블, 접근 권한, 커플 연결 함수, 저장소)
   test-schema.mjs         schema.sql 동작 확인 (npm test)
   functions/parse-schedule  사진 → 일정 (Claude)
   functions/delete-account  회원 탈퇴 (Apple 토큰 철회 + 사진 삭제 + 계정 삭제)
 android/  ios/            Capacitor 네이티브 프로젝트 (안드로이드 홈 화면 위젯: TodayWidget.java)
 assets/                   앱 아이콘·시작 화면 원본 (node assets/make.mjs && npx capacitor-assets generate)
-STORE.md                  스토어 제출 안내 (설명 문구, 개인정보 라벨, 연령 등급, 신고 처리)
+STORE.md                  스토어 제출 안내 (설명 문구, 개인정보 라벨, 연령 등급)
 ```
 
 ## 서버 켜기 (한 번만)
@@ -64,14 +64,6 @@ STORE.md                  스토어 제출 안내 (설명 문구, 개인정보 �
    - **Apple** (Apple Developer, 유료): App ID 에 Sign in with Apple → Services ID(Return URL 등록) → 키(.p8) 생성 → Supabase Apple 제공자에 입력.
      탈퇴 시 토큰 철회를 위해 같은 값을 서버 함수에도:
      `npx supabase secrets set APPLE_TEAM_ID=... APPLE_KEY_ID=... APPLE_CLIENT_ID=<Services ID> APPLE_PRIVATE_KEY="$(cat AuthKey_XXXX.p8)"`
-
-## 신고 처리 (앱스토어 1.2 필수)
-
-- 서로 다른 3명이 신고한 글·댓글은 자동으로 숨겨져요.
-- 매일 한 번 Supabase > Table Editor > `reports` 에서 `resolved = false` 를 확인하세요 (24시간 안 검토가 약속이에요).
-  - 문제 있는 글: `posts` 에서 `hidden = true` / 문제없으면 숨김 해제
-  - 반복 위반자: Authentication > Users 에서 해당 사용자 Ban
-  - 확인한 신고는 `resolved = true`
 
 ## 업데이트하는 법
 
@@ -118,9 +110,8 @@ cd android && ./gradlew assembleDebug      # → android/app/build/outputs/apk/d
 | Google: WebView 안 Google 로그인 금지 | 시스템 브라우저로 로그인 후 앱 복귀 |
 | 앱스토어 5.1.1(v) / 구글 플레이: 앱 안 계정 삭제 | 설정 > 내 계정 > 회원 탈퇴, Apple 토큰 철회 포함 |
 | 구글 플레이: 앱 밖 계정 삭제 URL | `docs/delete-account.html` |
-| 개인정보처리방침·이용약관 URL, 앱 안 링크 | 로그인 화면·설정·커뮤니티 규칙에 링크 |
+| 개인정보처리방침·이용약관 URL, 앱 안 링크 | 로그인 화면·설정에 링크 |
 | 개인정보 국외 이전 고지 (개인정보 보호법) | 사진 분석(Anthropic, 미국) 항목을 방침에 명시 |
-| 앱스토어 1.2 / 구글 플레이 UGC | 이용 규칙 동의, 금칙어 필터, 신고, 차단, 3건 자동 숨김, 24시간 검토, 닉네임 사용 |
 | 앱스토어 2.1 완성도 | 사진 분석 실제 AI 연결, 데모 데이터 없이 동작 |
 | iOS 카메라·사진 권한 문구 / 안드로이드 최소 권한 | Info.plist 한국어 문구 / 인터넷·알림 권한만 |
 | 구글 플레이 targetSdk | 36 |
